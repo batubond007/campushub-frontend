@@ -154,3 +154,26 @@ Build-time env vars (see `.env.example`):
 | Variable            | Default | Purpose                                              |
 |---------------------|---------|------------------------------------------------------|
 | `VITE_API_BASE_URL` | `""`    | API origin; empty means same origin (`/api/...`).    |
+
+
+
+## AI Usage
+
+We used AI tools during this project as an assistant. The team made every decision and reviewed every change.
+### Tool
+- Claude Code
+### What we used it for
+**Frontend (React + TypeScript + Vite)**
+- Building the screens: sign up, e-mail verification with an OTP code, log in and log out, the event list and event details, and creating, editing and deleting events for the University Admin.
+- Writing the mock API (`npm run dev:mock`), so the frontend could be built and tested before the backend endpoints were ready.
+
+### How we used it.
+- We ran every code change in the browser and checked it ourselves first. Then it went through a pull request with a team member's approval and a green CI run before it was merged into `main`.
+- The AI did not change any document without the Product Owner's approval; changes were made step by step.
+- Product decisions (scope, priorities, roles, sprint plan) were made by the team. The AI only suggested options.
+  
+### What we did not use it for
+- Secret information such as passwords, API keys or e-mail lists was not shared with the AI and is not stored in the repository.
+- The AI had no access to the production server or the AWS account.
+- The team tested the system and found bugs, for example the automatic move to the next OTP box.
+
