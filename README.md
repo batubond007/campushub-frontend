@@ -9,7 +9,8 @@ Only with `npm run dev:mock` (see "Without the backend" below). Password for all
 |----------------------------|-------------------------------------------|
 | `ayse.yilmaz@metu.edu.tr`  | Verified student                          |
 | `burak.celik@metu.edu.tr`  | Not verified yet: log in, then verify     |
-| `zeynep.demir@metu.edu.tr` | University Admin (can create, edit and delete events) |
+| `zeynep.demir@metu.edu.tr` | University Admin (can create, edit and delete events, and create clubs) |
+| `mert.aydin@metu.edu.tr`   | Verified student, to assign as a Club Manager when trying Create club |
 
 Verification code: `123456`.
 
@@ -37,7 +38,8 @@ listing events, event details, and creating, editing and deleting events (Univer
 as the backend (6-digit code, valid 10 minutes, 5 attempts, 60 s before a new code). No e-mail is sent:
 the code is always **`123456`** and is also printed in the terminal. Data lives in memory and resets when
 the dev server restarts. Ready-made accounts (password `Demo1234`): `ayse.yilmaz@metu.edu.tr` (verified student),
-`burak.celik@metu.edu.tr` (waiting for verification) and `zeynep.demir@metu.edu.tr` (University Admin). The mock is never part of `npm run build`.
+`burak.celik@metu.edu.tr` (waiting for verification), `zeynep.demir@metu.edu.tr` (University Admin) and
+`mert.aydin@metu.edu.tr` (verified student, to assign as a Club Manager). The mock is never part of `npm run build`.
 
 ## Project structure
 Code is grouped by feature (events, clubs, auth, ...). Import with the `@/` alias (`@/lib/http`), not `../../`.
@@ -96,6 +98,13 @@ because anyone can call the API directly.
 |---|---|
 | `GET /api/events`, `GET /api/events/{id}` | every signed-in user |
 | `POST /api/events` | `UNIVERSITY_ADMIN` |
+| `GET /api/clubs` | every signed-in user |
+| `POST /api/clubs` | `UNIVERSITY_ADMIN` (COD-119; the student in `managerEmail` becomes `CLUB_MANAGER`) |
+| `GET /api/clubs/manager-candidates?q=` | `UNIVERSITY_ADMIN` (verified students without a club, for Create club) |
+| `GET /api/clubs/{id}` | every signed-in user |
+| `PUT /api/clubs/{id}`, `DELETE /api/clubs/{id}` | `UNIVERSITY_ADMIN` (edit name/description; delete: the manager goes back to `STUDENT`) |
+| `PUT /api/clubs/{id}/manager` | `UNIVERSITY_ADMIN` (new Club Manager; the previous one goes back to `STUDENT`) |
+| `GET /api/me/clubs` | every signed-in user (the clubs they manage; shown on My account) |
 
 ## Paging
 List endpoints use Spring's `Pageable` conventions: `GET /api/events?page=0&size=10`

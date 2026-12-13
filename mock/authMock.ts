@@ -87,6 +87,8 @@ addUser('burak.celik@metu.edu.tr', 'Demo1234', 'Burak Çelik', 'PENDING_VERIFICA
   code: MOCK_OTP, expiresAt: Number.POSITIVE_INFINITY, attempts: 0, sentAt: 0,
 }
 addUser('zeynep.demir@metu.edu.tr', 'Demo1234', 'Zeynep Demir', 'ACTIVE', 'UNIVERSITY_ADMIN')
+// COD-119: a second student, for trying "Create a club" (the assigned student becomes its Club Manager).
+addUser('mert.aydin@metu.edu.tr', 'Demo1234', 'Mert Aydın', 'ACTIVE')
 
 const normalize = (email: unknown) => String(email ?? '').trim().toLowerCase()
 
@@ -119,6 +121,16 @@ function profile(user: MockUser) {
     id: user.id, email: user.email, fullName: user.fullName, department: null, bio: null, interests: [],
     role: user.role, status: user.status, createdAt: user.createdAt,
   }
+}
+
+/** Every account (the clubs mock searches them for Club Manager candidates). */
+export function allUsers() {
+  return [...users.values()]
+}
+
+/** The account with this e-mail (any letter case, spaces ignored), if there is one. */
+export function findUser(email: unknown) {
+  return users.get(normalize(email))
 }
 
 /** The signed-in user for a Bearer access token, or 401. */

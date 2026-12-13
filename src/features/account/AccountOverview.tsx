@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
 import type { Role } from '@/features/auth/types'
+import MyClubs from '@/features/account/MyClubs'
 import { navigate } from '@/lib/router'
 import '@/features/account/account.css'
 
@@ -16,7 +17,7 @@ function initials(name: string) {
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toLocaleUpperCase('tr-TR')
 }
 
-/** The signed-in student's own page: who they are, and a way to log out (US-03). */
+/** The signed-in student's own page: who they are, the clubs they manage (COD-119), and a way to log out (US-03). */
 function AccountOverview() {
   const { user, logout } = useAuth()
   const [loggingOut, setLoggingOut] = useState(false)
@@ -72,6 +73,8 @@ function AccountOverview() {
           </button>
         </section>
       </div>
+
+      <MyClubs />
     </div>
   )
 }
