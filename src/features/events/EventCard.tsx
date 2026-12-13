@@ -28,6 +28,8 @@ function EventCard({ event, highlight }: { event: CampusEvent; highlight?: boole
             by {event.organizerName}
             <span className="event-more" aria-hidden="true">View details →</span>
           </p>
+          {/* COD-15 AC-07: a joined event says so in green, below the event. */}
+          {event.attending && <p className="event-attending">✓ Attending</p>}
         </div>
       </Link>
     </li>

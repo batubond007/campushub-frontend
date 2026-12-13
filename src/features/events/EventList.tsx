@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { listEvents } from '@/features/events/api'
+import AttendingEvents from '@/features/events/AttendingEvents'
 import EventCard from '@/features/events/EventCard'
 import Pagination from '@/features/events/Pagination'
+import { canJoinEvents } from '@/features/events/participation'
 import type { CampusEvent, Page } from '@/features/events/types'
 import { HttpError } from '@/lib/http'
 import { Link, navigate, useSearch } from '@/lib/router'
@@ -29,7 +31,10 @@ function readQuery(search: string) {
 
 const hrefFor = (page: number, size: number) => `/events?page=${page}&size=${size}`
 
-/** Upcoming campus events, soonest first, one page at a time. A University Admin also gets a Create event button. */
+/**
+ * Upcoming campus events, soonest first, one page at a time. Students first see the events they have joined
+ * ("I'm Attending", COD-15); a University Admin also gets a Create event button.
+ */
 function EventList() {
   const { user } = useAuth()
   const { page, size } = readQuery(useSearch())
@@ -92,6 +97,9 @@ function EventList() {
       {deletedTitle && (
         <p className="form-success" role="status">“{deletedTitle}” was deleted.</p>
       )}
+      {canJoinEvents(user?.role) && <AttendingEvents />}
+
+      {canJoinEvents(user?.role) && <h2 className="events-section-title">All upcoming events</h2>}
       {error && <p className="form-alert" role="alert">{error}</p>}
 
       {!result && !error && <p className="events-empty">Loading events…</p>}

@@ -11,6 +11,8 @@ export interface CampusEvent {
   /** Created by a University Admin. */
   official: boolean
   createdAt: string
+  /** COD-15: the signed-in user has joined this event. */
+  attending: boolean
 }
 
 export interface Page<T> {
@@ -32,4 +34,6 @@ export interface CreateEventRequest {
 /** GET /api/events/:id — everything on the detail page. */
 export interface EventDetail extends CampusEvent {
   ended: boolean
+  /** COD-15: how many students have joined. */
+  participantCount: number
 }
