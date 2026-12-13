@@ -3,6 +3,7 @@ import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/events endpoints (COD-118 create, COD-14 list + details, edit + delete).
 // Every signed-in user can list events and open one; only a University Admin can create, edit or delete one.
+// COD-15: Students and Club Managers join events and cancel their participation.
 
 interface MockEvent {
   id: number
@@ -109,12 +110,27 @@ const events: MockEvent[] = [
   },
 ].map((event) => ({ ...event, id: nextId++, createdAt: new Date().toISOString() }))
 
-function summary(event: MockEvent) {
-  return { ...event, official: true }
+// COD-15: who has joined which event (event id -> e-mails of the students who joined it).
+const participants = new Map<number, Set<string>>()
+const joinedBy = (event: MockEvent) => participants.get(event.id) ?? new Set<string>()
+const hasEnded = (event: MockEvent) => Date.parse(event.endTime) <= Date.now()
+
+/** `email`: the signed-in user, so `attending` says whether they have joined the event. */
+function summary(event: MockEvent, email: string) {
+  return { ...event, official: true, attending: joinedBy(event).has(email) }
 }
 
-function details(event: MockEvent) {
-  return { ...summary(event), ended: Date.parse(event.endTime) <= Date.now() }
+function details(event: MockEvent, email: string) {
+  return { ...summary(event, email), ended: hasEnded(event), participantCount: joinedBy(event).size }
+}
+
+/** Only Students and Club Managers join events (not University Admins). */
+function requireStudent(token: string | null) {
+  const user = userForToken(token)
+  if (user.role !== 'STUDENT' && user.role !== 'CLUB_MANAGER') {
+    throw new ApiError(403, 'FORBIDDEN', 'Only students can join events.')
+  }
+  return user
 }
 
 const LIMITS = { title: 120, description: 2000, location: 200 } as const
@@ -165,7 +181,7 @@ export const eventRoutes: Routes = {
   // ?page= counts from 0 and ?size= is 1–50 (defaults 0 and 10), like Spring's Pageable.
   // A page past the end is not an error: it just has no content.
   'GET /api/events': (_body, token, _params, ctx) => {
-    userForToken(token)
+    const user = userForToken(token)
     const rawPage = ctx.query.get('page') ?? '0'
     const rawSize = ctx.query.get('size') ?? String(DEFAULT_PAGE_SIZE)
     const page = Number(rawPage)
@@ -181,7 +197,7 @@ export const eventRoutes: Routes = {
       .filter((event) => Date.parse(event.endTime) > Date.now())
       .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
     return {
-      content: upcoming.slice(page * size, page * size + size).map(summary),
+      content: upcoming.slice(page * size, page * size + size).map((event) => summary(event, user.email)),
       page,
       size,
       totalElements: upcoming.length,
@@ -189,9 +205,42 @@ export const eventRoutes: Routes = {
     }
   },
 
+  // "I'm Attending" (COD-15 AC-06): the user's joined events that have not ended, soonest first.
+  // Listed before /api/events/:id so "attending" is not taken for an id.
+  'GET /api/events/attending': (_body, token) => {
+    const user = userForToken(token)
+    return events
+      .filter((event) => !hasEnded(event) && joinedBy(event).has(user.email))
+      .sort((a, b) => Date.parse(a.startTime) - Date.parse(b.startTime))
+      .map((event) => summary(event, user.email))
+  },
+
   'GET /api/events/:id': (_body, token, params) => {
-    userForToken(token)
-    return details(findEvent(params.id))
+    const user = userForToken(token)
+    return details(findEvent(params.id), user.email)
+  },
+
+  // COD-15: join (AC-02, AC-03, AC-05) and cancel participation (AC-04).
+  'POST /api/events/:id/participation': (_body, token, params) => {
+    const user = requireStudent(token)
+    const event = findEvent(params.id)
+    if (hasEnded(event)) {
+      throw new ApiError(409, 'EVENT_ENDED', 'This event has already ended and can no longer be joined.')
+    }
+    const joined = joinedBy(event)
+    if (joined.has(user.email)) throw new ApiError(409, 'ALREADY_JOINED', 'You have already joined this event.')
+    participants.set(event.id, joined.add(user.email))
+    return details(event, user.email)
+  },
+
+  'DELETE /api/events/:id/participation': (_body, token, params) => {
+    const user = requireStudent(token)
+    const event = findEvent(params.id)
+    if (hasEnded(event)) {
+      throw new ApiError(409, 'EVENT_ENDED', 'This event has already ended, so your participation can no longer be cancelled.')
+    }
+    joinedBy(event).delete(user.email)
+    return details(event, user.email)
   },
 
   'POST /api/events': (body, token) => {
@@ -199,24 +248,25 @@ export const eventRoutes: Routes = {
     const fields = readEventBody(body)
     const event: MockEvent = { id: nextId++, ...fields, organizerName: user.fullName, createdAt: new Date().toISOString() }
     events.push(event)
-    return summary(event)
+    return summary(event, user.email)
   },
 
   // Edit an event (all fields are sent again). The organizer stays the original one.
   'PUT /api/events/:id': (body, token, params) => {
-    requireUniversityAdmin(token, 'edit')
+    const user = requireUniversityAdmin(token, 'edit')
     const event = findEvent(params.id)
     if (Date.parse(event.endTime) <= Date.now()) {
       throw new ApiError(409, 'EVENT_ENDED', 'This event has already ended and can no longer be edited.')
     }
     Object.assign(event, readEventBody(body))
-    return details(event)
+    return details(event, user.email)
   },
 
   'DELETE /api/events/:id': (_body, token, params) => {
     requireUniversityAdmin(token, 'delete')
     const event = findEvent(params.id)
     events.splice(events.indexOf(event), 1)
+    participants.delete(event.id)
     return undefined
   },
 }

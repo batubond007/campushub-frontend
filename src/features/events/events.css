@@ -537,3 +537,91 @@
     width: 100%;
   }
 }
+
+/* COD-15: joining events */
+.event-attending {
+  margin: 4px 0 0;
+  color: var(--success);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.attending {
+  margin-top: 20px;
+  padding: 16px 20px 20px;
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--success);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.attending-title,
+.events-section-title {
+  margin: 0 0 12px;
+  font-size: 1.15rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.events-section-title {
+  margin-top: 28px;
+}
+
+.attending-count {
+  min-width: 24px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.attending-empty {
+  margin: 0;
+  color: var(--muted);
+}
+
+.attending .event-list {
+  margin: 0;
+}
+
+.participation {
+  padding: 16px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.participation-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.participation-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.participation-count,
+.participation-note {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+
+.participation .form-success,
+.participation .form-alert {
+  margin: 0;
+}
+
+.participation .button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
