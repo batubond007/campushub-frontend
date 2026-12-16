@@ -95,7 +95,7 @@ function EventDetails({ id }: { id: string }) {
         </div>
         {isAdmin && (
           <div className="event-admin-actions">
-            {!event.ended && <Link to={`/events/${event.id}/edit`} className="button">Edit</Link>}
+            {event.editable && <Link to={`/events/${event.id}/edit`} className="button">Edit</Link>}
             <button
               type="button"
               className="button danger"

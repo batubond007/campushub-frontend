@@ -26,6 +26,7 @@ export type ErrorCode =
   | 'OTP_COOLDOWN' // 429: a new code was requested too soon
   // Campus events (COD-118, COD-14)
   | 'EVENT_ENDED' // 409: an event that has already ended cannot be edited, joined or left
+  | 'EVENT_EDIT_CLOSED' // 409: editing closes 24 hours before the event starts (COD-136)
   // Clubs (COD-119)
   | 'CLUB_NAME_TAKEN' // 409, with fieldErrors.name: another club already has this name (ignoring case)
   // Joining events (COD-15)

@@ -114,6 +114,9 @@ const events: MockEvent[] = [
 const participants = new Map<number, Set<string>>()
 const joinedBy = (event: MockEvent) => participants.get(event.id) ?? new Set<string>()
 const hasEnded = (event: MockEvent) => Date.parse(event.endTime) <= Date.now()
+// COD-136: editing closes 24 hours before the start.
+const EDIT_CUTOFF_MS = 24 * 60 * 60 * 1000
+const canBeEdited = (event: MockEvent) => Date.now() < Date.parse(event.startTime) - EDIT_CUTOFF_MS
 
 /** `email`: the signed-in user, so `attending` says whether they have joined the event. */
 function summary(event: MockEvent, email: string) {
@@ -121,7 +124,9 @@ function summary(event: MockEvent, email: string) {
 }
 
 function details(event: MockEvent, email: string) {
-  return { ...summary(event, email), ended: hasEnded(event), participantCount: joinedBy(event).size }
+  return {
+    ...summary(event, email), ended: hasEnded(event), editable: canBeEdited(event), participantCount: joinedBy(event).size,
+  }
 }
 
 /** Only Students and Club Managers join events (not University Admins). */
@@ -257,6 +262,9 @@ export const eventRoutes: Routes = {
     const event = findEvent(params.id)
     if (Date.parse(event.endTime) <= Date.now()) {
       throw new ApiError(409, 'EVENT_ENDED', 'This event has already ended and can no longer be edited.')
+    }
+    if (!canBeEdited(event)) {
+      throw new ApiError(409, 'EVENT_EDIT_CLOSED', 'This event starts in less than 24 hours and can no longer be edited.')
     }
     Object.assign(event, readEventBody(body))
     return details(event, user.email)
