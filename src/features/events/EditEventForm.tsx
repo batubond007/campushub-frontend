@@ -68,6 +68,8 @@ function EditEventForm({ id }: { id: string }) {
 
       {event.ended ? (
         <p className="form-info" role="status">This event has already ended and can no longer be edited.</p>
+      ) : !event.editable ? (
+        <p className="form-info" role="status">This event starts in less than 24 hours and can no longer be edited.</p>
       ) : (
         <EventForm
           initial={toFormValues(event)}
