@@ -60,11 +60,11 @@ function SignupForm() {
         label="University e-mail"
         type="email"
         autoComplete="email"
-        placeholder="name@metu.edu.tr"
+        placeholder="name.surname@metu.edu.tr"
         value={values.email}
         onChange={update('email')}
         error={errors.email}
-        hint="Only @metu.edu.tr addresses can sign up for now."
+        hint="Use your name.surname@metu.edu.tr address, not the student-number one."
       />
       <PasswordField
         id="password"
