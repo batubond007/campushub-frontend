@@ -11,6 +11,7 @@ export type ErrorCode =
   | 'INTERNAL_ERROR' // 500
   // Sign up / log in (US-01, US-03)
   | 'EMAIL_DOMAIN_NOT_ALLOWED' // 400, with fieldErrors.email
+  | 'EMAIL_STUDENT_NUMBER_NOT_ALLOWED' // 400, with fieldErrors.email: e123456@metu.edu.tr cannot sign up (COD-137)
   | 'EMAIL_TAKEN' // 409: a verified account already uses this e-mail
   | 'BAD_CREDENTIALS' // 401: wrong e-mail or password (same code for both)
   | 'EMAIL_NOT_VERIFIED' // 403: log-in before the e-mail was verified
