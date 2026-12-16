@@ -97,6 +97,9 @@ function isAllowedDomain(email: string) {
   return ALLOWED_DOMAINS.includes(domain)
 }
 
+// COD-137: the student-number address (e + six digits) of the same mailbox cannot sign up.
+const isStudentNumberAddress = (email: string) => /^e\d{6}@/.test(email)
+
 function sendCode(user: MockUser) {
   const now = Date.now()
   if (user.otp && now < user.otp.sentAt + RESEND_COOLDOWN_MS) {
@@ -160,6 +163,10 @@ export const authRoutes: Routes = {
     if (!isAllowedDomain(email)) {
       const detail = `Please sign up with your university e-mail address (@${ALLOWED_DOMAINS.join(', @')}).`
       throw new ApiError(400, 'EMAIL_DOMAIN_NOT_ALLOWED', detail, { email: detail })
+    }
+    if (isStudentNumberAddress(email)) {
+      const detail = 'Please sign up with your name.surname@metu.edu.tr address instead of your student-number address.'
+      throw new ApiError(400, 'EMAIL_STUDENT_NUMBER_NOT_ALLOWED', detail, { email: detail })
     }
 
     let user = users.get(email)
