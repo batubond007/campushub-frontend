@@ -117,6 +117,10 @@ const hasEnded = (event: MockEvent) => Date.parse(event.endTime) <= Date.now()
 // COD-136: editing closes 24 hours before the start.
 const EDIT_CUTOFF_MS = 24 * 60 * 60 * 1000
 const canBeEdited = (event: MockEvent) => Date.now() < Date.parse(event.startTime) - EDIT_CUTOFF_MS
+// COD-15: joining closes 12 hours before the start; the events page also shows events that ended in the last 5 days.
+const JOIN_CUTOFF_MS = 12 * 60 * 60 * 1000
+const PAST_WINDOW_MS = 5 * 24 * 60 * 60 * 1000
+const canBeJoined = (event: MockEvent) => Date.now() < Date.parse(event.startTime) - JOIN_CUTOFF_MS
 
 /** `email`: the signed-in user, so `attending` says whether they have joined the event. */
 function summary(event: MockEvent, email: string) {
@@ -125,7 +129,8 @@ function summary(event: MockEvent, email: string) {
 
 function details(event: MockEvent, email: string) {
   return {
-    ...summary(event, email), ended: hasEnded(event), editable: canBeEdited(event), participantCount: joinedBy(event).size,
+    ...summary(event, email), ended: hasEnded(event), editable: canBeEdited(event),
+    joinable: canBeJoined(event), participantCount: joinedBy(event).size,
   }
 }
 
@@ -212,6 +217,16 @@ export const eventRoutes: Routes = {
 
   // "I'm Attending" (COD-15 AC-06): the user's joined events that have not ended, soonest first.
   // Listed before /api/events/:id so "attending" is not taken for an id.
+  // Events that ended in the last 5 days, newest first ("Past events"). Listed before /api/events/:id.
+  'GET /api/events/past': (_body, token) => {
+    const user = userForToken(token)
+    const now = Date.now()
+    return events
+      .filter((event) => hasEnded(event) && Date.parse(event.endTime) > now - PAST_WINDOW_MS)
+      .sort((a, b) => Date.parse(b.startTime) - Date.parse(a.startTime))
+      .map((event) => summary(event, user.email))
+  },
+
   'GET /api/events/attending': (_body, token) => {
     const user = userForToken(token)
     return events
@@ -234,6 +249,9 @@ export const eventRoutes: Routes = {
     }
     const joined = joinedBy(event)
     if (joined.has(user.email)) throw new ApiError(409, 'ALREADY_JOINED', 'You have already joined this event.')
+    if (!canBeJoined(event)) {
+      throw new ApiError(409, 'EVENT_JOIN_CLOSED', 'Joining closes 12 hours before the event starts, so this event can no longer be joined.')
+    }
     participants.set(event.id, joined.add(user.email))
     return details(event, user.email)
   },

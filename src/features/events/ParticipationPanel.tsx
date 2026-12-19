@@ -7,8 +7,8 @@ const people = (n: number) => (n === 1 ? '1 student is attending' : `${n} studen
 
 /**
  * COD-15 / US-07 on the event page: "Join" (AC-01), which turns into "Cancel participation" once joined
- * (AC-02, AC-04). An event that has ended cannot be joined (AC-05). `canJoin` is false for University Admins,
- * who only see how many students are attending.
+ * (AC-02, AC-04). Joining closes 12 hours before the start (`joinable`); cancelling stays open until the event
+ * ends. `canJoin` is false for University Admins, who only see how many students are attending.
  */
 function ParticipationPanel({
   event,
@@ -39,7 +39,9 @@ function ParticipationPanel({
         // Joined in another tab: show the event as joined (AC-03).
         onChange({ ...event, attending: true })
       } else if (e instanceof HttpError && e.code === 'EVENT_ENDED') {
-        onChange({ ...event, ended: true })
+        onChange({ ...event, ended: true, joinable: false })
+      } else if (e instanceof HttpError && e.code === 'EVENT_JOIN_CLOSED') {
+        onChange({ ...event, joinable: false })
       }
       setConfirmingCancel(false)
       setMessage({ kind: 'error', text: e instanceof HttpError ? e.message : 'Something went wrong. Please try again.' })
@@ -59,7 +61,7 @@ function ParticipationPanel({
           {canJoin && event.attending && <p className="event-attending">✓ Attending</p>}
         </div>
 
-        {canJoin && !event.ended && !event.attending && (
+        {canJoin && event.joinable && !event.attending && (
           <button type="button" className="button primary" onClick={() => run('join')} disabled={busy}>
             {busy ? 'Joining…' : 'Join'}
           </button>
@@ -69,13 +71,17 @@ function ParticipationPanel({
             Cancel participation
           </button>
         )}
-        {canJoin && event.ended && !event.attending && (
+        {canJoin && !event.joinable && !event.attending && (
           <button type="button" className="button primary" disabled>Join</button>
         )}
       </div>
 
-      {canJoin && event.ended && !event.attending && (
-        <p className="participation-note">This event has ended, so it can no longer be joined.</p>
+      {canJoin && !event.joinable && !event.attending && (
+        <p className="participation-note">
+          {event.ended
+            ? 'This event has ended, so it can no longer be joined.'
+            : 'Joining closed 12 hours before the event starts.'}
+        </p>
       )}
 
       {confirmingCancel && (
