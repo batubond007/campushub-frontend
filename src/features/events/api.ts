@@ -14,6 +14,11 @@ export function getEvent(id: string) {
   return http<EventDetail>(`/api/events/${encodeURIComponent(id)}`, undefined, { auth: true })
 }
 
+/** COD-15: the events that ended in the last 5 days, newest first ("Past events"). */
+export function listPastEvents() {
+  return http<CampusEvent[]>('/api/events/past', undefined, { auth: true })
+}
+
 /** COD-15 "I'm Attending": the events the signed-in user has joined that have not ended, soonest first. */
 export function listAttendingEvents() {
   return http<CampusEvent[]>('/api/events/attending', undefined, { auth: true })

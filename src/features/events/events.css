@@ -625,3 +625,28 @@
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+/* COD-15: joining rule and past events */
+.events-rule {
+  margin: 6px 0 0;
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.past-events-sub {
+  margin: -6px 0 12px;
+  color: var(--muted);
+}
+
+.event-card.is-ended {
+  opacity: 0.8;
+}
+
+.event-card.is-ended .event-date {
+  filter: grayscale(1);
+}
