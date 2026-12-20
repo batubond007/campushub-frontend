@@ -2,6 +2,7 @@ import NavBar from '@/components/NavBar'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import AccountPage from '@/pages/AccountPage'
 import ChangeClubManagerPage from '@/pages/ChangeClubManagerPage'
+import ClubDetailPage from '@/pages/ClubDetailPage'
 import ClubsPage from '@/pages/ClubsPage'
 import EditClubPage from '@/pages/EditClubPage'
 import EditEventPage from '@/pages/EditEventPage'
@@ -34,7 +35,8 @@ const ROUTES: { path: string; render: (params: Record<string, string>) => React.
   { path: '/events/:id/edit', render: ({ id }) => <EditEventPage key={id} id={id} /> }, // University Admin only
   { path: '/clubs', render: () => <ClubsPage /> }, // protected (COD-119)
   { path: '/clubs/new', render: () => <NewClubPage /> }, // University Admin only (COD-119)
-  { path: '/clubs/:id/edit', render: ({ id }) => <EditClubPage key={id} id={id} /> }, // University Admin only
+  { path: '/clubs/:id', render: ({ id }) => <ClubDetailPage key={id} id={id} /> }, // protected (COD-16)
+  { path: '/clubs/:id/edit', render: ({ id }) => <EditClubPage key={id} id={id} /> }, // University Admin or the club's Club Manager
   { path: '/clubs/:id/manager', render: ({ id }) => <ChangeClubManagerPage key={id} id={id} /> }, // University Admin only
   { path: '/study-groups', render: () => <StudyGroupsPage /> }, // protected (COD-19)
   { path: '/study-groups/new', render: () => <NewStudyGroupPage /> }, // Students and Club Managers (COD-19)

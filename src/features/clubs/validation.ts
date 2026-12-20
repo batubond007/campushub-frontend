@@ -42,3 +42,31 @@ export function validateClub(values: ClubFormValues): ClubFormErrors {
   if (managerEmail) errors.managerEmail = managerEmail
   return errors
 }
+
+// COD-16: the Club Manager's announcement form (post and edit). Same limits as the backend.
+
+export interface AnnouncementFormValues {
+  title: string
+  body: string
+}
+
+export type AnnouncementFormErrors = Partial<Record<keyof AnnouncementFormValues, string>>
+
+export const ANNOUNCEMENT_LIMITS = { title: 120, body: 2000 } as const
+
+export function validateAnnouncement(values: AnnouncementFormValues): AnnouncementFormErrors {
+  const errors: AnnouncementFormErrors = {}
+  const title = values.title.trim()
+  const body = values.body.trim()
+
+  if (!title) errors.title = 'Please enter a title.'
+  else if (title.length > ANNOUNCEMENT_LIMITS.title) {
+    errors.title = `Title can be at most ${ANNOUNCEMENT_LIMITS.title} characters.`
+  }
+
+  if (!body) errors.body = 'Please write the announcement.'
+  else if (body.length > ANNOUNCEMENT_LIMITS.body) {
+    errors.body = `Text can be at most ${ANNOUNCEMENT_LIMITS.body} characters.`
+  }
+  return errors
+}

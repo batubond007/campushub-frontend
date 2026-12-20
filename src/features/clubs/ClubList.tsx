@@ -9,11 +9,12 @@ import { Link } from '@/lib/router'
 import '@/features/events/events.css'
 import '@/features/clubs/clubs.css'
 
-// The largest page the API gives. Paging, search and club pages come with the club list story (US-10).
+// The largest page the API gives. Paging and search come with the club list story (US-10).
 const PAGE_SIZE = 50
 
 /**
- * Every club, A to Z (COD-119, AC-04: a new club shows up here). A University Admin also gets Create club, and on
+ * Every club, A to Z (COD-119, AC-04: a new club shows up here); each name opens the club's page (COD-16).
+ * A University Admin also gets Create club, and on
  * each club Edit, Change Club Manager and Delete (Delete asks "Are you sure?" first).
  * /clubs?created=, ?edited= or ?updated=<id> is opened right after such a change: that club is highlighted once.
  */
@@ -116,7 +117,9 @@ function ClubList() {
                 {club.name.trim()[0]?.toLocaleUpperCase('tr-TR')}
               </span>
               <div className="club-body">
-                <h2 className="club-name">{club.name}</h2>
+                <h2 className="club-name">
+                  <Link to={`/clubs/${club.id}`} className="club-name-link">{club.name}</Link>
+                </h2>
                 <p className="club-description">{club.description}</p>
                 <p className="club-manager">
                   <span className="muted">Club Manager: </span>
