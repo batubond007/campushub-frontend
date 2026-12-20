@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { useAuth } from '@/features/auth/AuthContext'
+import { isUniversityAdmin } from '@/features/auth/roles'
 import { deleteClub, listClubs } from '@/features/clubs/api'
 import type { Club } from '@/features/clubs/types'
 import { HttpError } from '@/lib/http'
@@ -18,7 +19,7 @@ const PAGE_SIZE = 50
  */
 function ClubList() {
   const { user } = useAuth()
-  const isAdmin = user?.role === 'UNIVERSITY_ADMIN'
+  const isAdmin = isUniversityAdmin(user?.role)
   const [clubs, setClubs] = useState<Club[] | null>(null)
   const [error, setError] = useState<string | null>(null)
 

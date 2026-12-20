@@ -95,6 +95,14 @@ Hiding buttons and pages by role (e.g. Create event for `UNIVERSITY_ADMIN`, `Req
 screens clear. **The backend must check the role on every request** and answer `403` with code `FORBIDDEN`,
 because anyone can call the API directly.
 
+`DEVELOPER_ADMIN` (COD-133) is the development team: the backend gives it to the verified accounts whose e-mail is
+in `APP_DEVELOPER_ADMIN_EMAILS` (server configuration only) and lets it do everything every other role can. It is never
+stored and cannot be given in the app. On the screens, compare roles with `hasRole` / `isUniversityAdmin`
+(`src/features/auth/roles.ts`), not `user.role === …`, so Developer Admins see what every role sees. With the mock:
+`APP_DEVELOPER_ADMIN_EMAILS=ayse.yilmaz@metu.edu.tr npm run dev:mock`.
+
+The table lists the other roles; `DEVELOPER_ADMIN` may call every endpoint.
+
 | Endpoint | Allowed roles |
 |---|---|
 | `GET /api/events`, `GET /api/events/{id}` | every signed-in user |

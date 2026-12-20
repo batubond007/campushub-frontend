@@ -1,4 +1,4 @@
-import { userForToken } from './authMock'
+import { hasRole, userForToken } from './authMock'
 import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/events endpoints (COD-118 create, COD-14 list + details, edit + delete).
@@ -132,7 +132,7 @@ function details(event: MockEvent, email: string) {
 /** Only Students and Club Managers join events (not University Admins). */
 function requireStudent(token: string | null) {
   const user = userForToken(token)
-  if (user.role !== 'STUDENT' && user.role !== 'CLUB_MANAGER') {
+  if (!hasRole(user, 'STUDENT', 'CLUB_MANAGER')) {
     throw new ApiError(403, 'FORBIDDEN', 'Only students can join events.')
   }
   return user
@@ -149,7 +149,7 @@ function findEvent(id: string) {
 /** Only a University Admin may create, edit or delete campus events. */
 function requireUniversityAdmin(token: string | null, action: 'create' | 'edit' | 'delete') {
   const user = userForToken(token)
-  if (user.role !== 'UNIVERSITY_ADMIN') {
+  if (!hasRole(user, 'UNIVERSITY_ADMIN')) {
     throw new ApiError(403, 'FORBIDDEN', `Only a University Admin can ${action} campus events.`)
   }
   return user

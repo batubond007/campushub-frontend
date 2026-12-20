@@ -1,4 +1,4 @@
-import { allUsers, userForToken } from './authMock'
+import { allUsers, hasRole, userForToken } from './authMock'
 import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/study-groups endpoints (COD-19).
@@ -25,7 +25,7 @@ const MAX_PAGE_SIZE = 50
 
 function requireStudent(token: string | null) {
   const user = userForToken(token)
-  if (user.role !== 'STUDENT' && user.role !== 'CLUB_MANAGER') {
+  if (!hasRole(user, 'STUDENT', 'CLUB_MANAGER')) {
     throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.')
   }
   return user

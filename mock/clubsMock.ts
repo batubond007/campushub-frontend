@@ -1,4 +1,4 @@
-import { allUsers, findUser, userForToken } from './authMock'
+import { allUsers, findUser, hasRole, userForToken } from './authMock'
 import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/clubs endpoints (COD-119 / US-23).
@@ -27,7 +27,7 @@ const nameKey = (name: string) => name.trim().toLowerCase()
 
 function requireUniversityAdmin(token: string | null) {
   const user = userForToken(token)
-  if (user.role !== 'UNIVERSITY_ADMIN') throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.')
+  if (!hasRole(user, 'UNIVERSITY_ADMIN')) throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.')
   return user
 }
 
