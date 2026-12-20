@@ -1,3 +1,4 @@
+import { hasRole } from '@/features/auth/roles'
 import type { Role } from '@/features/auth/types'
 
 // Client-side checks for the Create study group form (COD-19, AC-01). The backend checks everything again.
@@ -29,5 +30,5 @@ export function validateStudyGroup(values: StudyGroupFormValues): StudyGroupForm
 
 /** COD-19: Students and Club Managers (who are students too) create study groups; admins do not. */
 export function canCreateStudyGroups(role: Role | undefined) {
-  return role === 'STUDENT' || role === 'CLUB_MANAGER'
+  return hasRole(role, 'STUDENT', 'CLUB_MANAGER')
 }

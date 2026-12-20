@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
+import { isUniversityAdmin } from '@/features/auth/roles'
 import { deleteEvent, getEvent } from '@/features/events/api'
 import ParticipationPanel from '@/features/events/ParticipationPanel'
 import { canJoinEvents } from '@/features/events/participation'
@@ -15,7 +16,7 @@ import '@/features/events/events.css'
  */
 function EventDetails({ id }: { id: string }) {
   const { user } = useAuth()
-  const isAdmin = user?.role === 'UNIVERSITY_ADMIN'
+  const isAdmin = isUniversityAdmin(user?.role)
   const [event, setEvent] = useState<EventDetail | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)

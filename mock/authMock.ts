@@ -17,7 +17,7 @@ const RESEND_COOLDOWN_MS = 60_000
 const ALLOWED_DOMAINS = ['metu.edu.tr']
 
 type Status = 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED'
-export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN'
+export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN' | 'DEVELOPER_ADMIN'
 
 export interface MockUser {
   id: number
@@ -92,6 +92,23 @@ addUser('mert.aydin@metu.edu.tr', 'Demo1234', 'Mert Aydın', 'ACTIVE')
 
 const normalize = (email: unknown) => String(email ?? '').trim().toLowerCase()
 
+// COD-133: Developer Admins, like the backend's APP_DEVELOPER_ADMIN_EMAILS, e.g.
+// `APP_DEVELOPER_ADMIN_EMAILS=ayse.yilmaz@metu.edu.tr npm run dev:mock`. The role is never stored on the user.
+const DEVELOPER_ADMINS = new Set(
+  (process.env.APP_DEVELOPER_ADMIN_EMAILS ?? '').split(',').map(normalize).filter(Boolean),
+)
+
+/** The role the user acts with: DEVELOPER_ADMIN for a verified, listed address, otherwise the stored role. */
+export function roleOf(user: MockUser): Role {
+  return user.status === 'ACTIVE' && DEVELOPER_ADMINS.has(user.email) ? 'DEVELOPER_ADMIN' : user.role
+}
+
+/** True when the user has one of these roles; a Developer Admin has every role (same as the backend). */
+export function hasRole(user: MockUser, ...roles: Role[]) {
+  const role = roleOf(user)
+  return role === 'DEVELOPER_ADMIN' || roles.includes(role)
+}
+
 function isAllowedDomain(email: string) {
   const domain = email.split('@')[1] ?? ''
   return ALLOWED_DOMAINS.includes(domain)
@@ -122,7 +139,7 @@ function pendingUser(rawEmail: unknown) {
 function profile(user: MockUser) {
   return {
     id: user.id, email: user.email, fullName: user.fullName, department: null, bio: null, interests: [],
-    role: user.role, status: user.status, createdAt: user.createdAt,
+    role: roleOf(user), status: user.status, createdAt: user.createdAt,
   }
 }
 

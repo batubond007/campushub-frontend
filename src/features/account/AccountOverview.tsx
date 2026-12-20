@@ -10,6 +10,7 @@ const ROLE_LABELS: Record<Role, string> = {
   CLUB_MANAGER: 'Club Manager',
   UNIVERSITY_ADMIN: 'University Admin',
   SYSTEM_ADMIN: 'System Admin',
+  DEVELOPER_ADMIN: 'Developer Admin',
 }
 
 function initials(name: string) {

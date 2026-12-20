@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
+import { isUniversityAdmin } from '@/features/auth/roles'
 import { listEvents } from '@/features/events/api'
 import AttendingEvents from '@/features/events/AttendingEvents'
 import EventCard from '@/features/events/EventCard'
@@ -83,7 +84,7 @@ function EventList() {
           <h1 className="events-title">Upcoming events</h1>
           <p className="events-sub">Official campus events, soonest first.</p>
         </div>
-        {user?.role === 'UNIVERSITY_ADMIN' && (
+        {isUniversityAdmin(user?.role) && (
           <Link to="/events/new" className="button primary">+ Create event</Link>
         )}
       </header>
