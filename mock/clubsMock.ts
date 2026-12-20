@@ -1,4 +1,5 @@
 import { allUsers, findUser, hasRole, roleOf, userForToken } from './authMock'
+import { addClubEvent, readEventBody, removeClubEvents } from './eventsMock'
 import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
@@ -196,6 +197,30 @@ export const clubRoutes: Routes = {
     return detail(findClub(params.id), user.id)
   },
 
+  // COD-17: the club's Club Manager creates a club event with a participation quota (1–10000).
+  'POST /api/clubs/:id/events': (body, token, params) => {
+    const club = requireClubManager(token, params.id)
+    const user = userForToken(token)
+    const raw = body.capacity
+    const capacity = typeof raw === 'number' ? raw : Number.NaN
+    let fields: ReturnType<typeof readEventBody> | null = null
+    const errors: Record<string, string> = {}
+    try {
+      fields = readEventBody(body)
+    } catch (e) {
+      if (!(e instanceof ApiError)) throw e
+      Object.assign(errors, e.fieldErrors)
+    }
+    if (raw === undefined || raw === null || raw === '') errors.capacity = 'Maximum number of participants is required.'
+    else if (!Number.isInteger(capacity) || capacity < 1) {
+      errors.capacity = 'Maximum number of participants must be at least 1.'
+    } else if (capacity > 10_000) errors.capacity = 'Maximum number of participants can be at most 10000.'
+    if (Object.keys(errors).length || !fields) {
+      throw new ApiError(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', errors)
+    }
+    return addClubEvent(fields, club, capacity, user.email)
+  },
+
   // COD-18: join a club; joining twice gives 409 ALREADY_JOINED.
   'POST /api/clubs/:id/membership': (_body, token, params) => {
     const user = requireMemberRole(token)
@@ -266,7 +291,8 @@ export const clubRoutes: Routes = {
     const manager = allUsers().find((u) => u.id === club.managerId)
     if (manager) manager.role = 'STUDENT'
     clubs.splice(clubs.indexOf(club), 1)
-    // Its announcements and memberships go with it, like ON DELETE CASCADE in the database.
+    // Its announcements, memberships and events go with it, like ON DELETE CASCADE in the database.
+    removeClubEvents(club.id)
     for (const key of [...memberships]) if (key.startsWith(`${club.id}:`)) memberships.delete(key)
     for (let i = announcements.length - 1; i >= 0; i--) if (announcements[i].clubId === club.id) announcements.splice(i, 1)
     return undefined

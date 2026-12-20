@@ -1,7 +1,16 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { FormField } from '@/components/FormField'
 import type { CreateEventRequest } from '@/features/events/types'
-import { LIMITS, todayString, toDate, validateEvent, type EventFormErrors, type EventFormValues } from '@/features/events/validation'
+import {
+  CAPACITY_LIMITS,
+  LIMITS,
+  todayString,
+  toDate,
+  validateCapacity,
+  validateEvent,
+  type EventFormErrors,
+  type EventFormValues,
+} from '@/features/events/validation'
 import { HttpError } from '@/lib/http'
 import { Link } from '@/lib/router'
 import '@/features/events/events.css'
@@ -17,16 +26,23 @@ interface EventFormProps {
   submittingLabel: string
   /** Where Cancel goes. */
   cancelTo: string
-  /** Sends the checked values to the backend. Throw HttpError to show the server's messages on the form. */
-  onSubmit: (body: CreateEventRequest) => Promise<void>
+  /**
+   * Sends the checked values to the backend. Throw HttpError to show the server's messages on the form.
+   * `capacity` is only sent when `withCapacity` is on.
+   */
+  onSubmit: (body: CreateEventRequest & { capacity?: number }) => Promise<void>
+  /** COD-17: also ask for the maximum number of participants (club events). */
+  withCapacity?: boolean
 }
 
 /**
- * The event fields with their checks, shared by Create event (COD-118) and Edit event (COD-14 fix).
- * Only University Admins reach it; the backend refuses everyone else too.
+ * The event fields with their checks, shared by Create event (COD-118), Edit event (COD-14 fix) and Create club
+ * event (COD-17, with `withCapacity`). The backend checks the role and every field again.
  */
-function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit }: EventFormProps) {
+function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit, withCapacity = false }: EventFormProps) {
   const [values, setValues] = useState(initial)
+  const [capacity, setCapacity] = useState('')
+  const [capacityError, setCapacityError] = useState<string | undefined>()
   const [errors, setErrors] = useState<EventFormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -52,7 +68,9 @@ function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit }
     setFormError(null)
     const found = validateEvent(values)
     setErrors(found)
-    if (Object.keys(found).length > 0) {
+    const capacityProblem = withCapacity ? validateCapacity(capacity) : undefined
+    setCapacityError(capacityProblem)
+    if (Object.keys(found).length > 0 || capacityProblem) {
       setFormError('Please fix the highlighted fields.')
       return
     }
@@ -65,10 +83,12 @@ function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit }
         location: values.location.trim(),
         startTime: toDate(values.startDate, values.startTime).toISOString(),
         endTime: toDate(values.endDate, values.endTime).toISOString(),
+        ...(withCapacity ? { capacity: Number(capacity.trim()) } : {}),
       })
     } catch (e) {
       if (e instanceof HttpError) {
         setErrors(e.fieldErrors as EventFormErrors)
+        setCapacityError(e.fieldErrors.capacity)
         setFormError(e.message)
       } else {
         setFormError('Something went wrong. Please try again.')
@@ -159,6 +179,26 @@ function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit }
         onChange={update('location')}
         error={errors.location}
       />
+
+      {withCapacity && (
+        <FormField
+          id="capacity"
+          label="Maximum participants"
+          type="number"
+          inputMode="numeric"
+          min={CAPACITY_LIMITS.min}
+          max={CAPACITY_LIMITS.max}
+          step={1}
+          placeholder="e.g. 30"
+          value={capacity}
+          onChange={(e) => {
+            setCapacity(e.target.value)
+            if (capacityError) setCapacityError(undefined)
+          }}
+          error={capacityError}
+          hint="Students can join until this many places are taken."
+        />
+      )}
 
       <div className="event-form-actions">
         <Link to={cancelTo} className="button">Cancel</Link>

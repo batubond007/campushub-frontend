@@ -104,6 +104,7 @@ function ClubDetails({ id }: { id: string }) {
         </div>
         {canEdit && (
           <div className="event-admin-actions">
+            {canManage && <Link to={`/clubs/${club.id}/events/new`} className="button primary">+ Create event</Link>}
             <Link to={`/clubs/${club.id}/edit`} className="button">Edit club</Link>
           </div>
         )}

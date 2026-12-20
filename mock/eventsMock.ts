@@ -4,6 +4,8 @@ import { ApiError, type Routes } from './shared'
 // Mock of the backend's /api/events endpoints (COD-118 create, COD-14 list + details, edit + delete).
 // Every signed-in user can list events and open one; only a University Admin can create, edit or delete one.
 // COD-15: Students and Club Managers join events and cancel their participation.
+// COD-17: a Club Manager also creates club events with a participation quota (POST /api/clubs/:id/events, in
+// clubsMock.ts); joining stops when they are full.
 
 interface MockEvent {
   id: number
@@ -14,6 +16,9 @@ interface MockEvent {
   endTime: string
   organizerName: string
   createdAt: string
+  /** COD-17: set on club events only. */
+  clubId?: number
+  capacity?: number
 }
 
 const HOUR = 3_600_000
@@ -124,13 +129,40 @@ const canBeJoined = (event: MockEvent) => Date.now() < Date.parse(event.startTim
 
 /** `email`: the signed-in user, so `attending` says whether they have joined the event. */
 function summary(event: MockEvent, email: string) {
-  return { ...event, official: true, attending: joinedBy(event).has(email) }
+  const { clubId, capacity, ...fields } = event
+  return { ...fields, official: clubId === undefined, attending: joinedBy(event).has(email) }
 }
 
-function details(event: MockEvent, email: string) {
+/** COD-17: places left on a club event; null when there is no limit. */
+const placesLeft = (event: MockEvent) =>
+  event.capacity === undefined ? null : Math.max(0, event.capacity - joinedBy(event).size)
+
+export function details(event: MockEvent, email: string) {
   return {
     ...summary(event, email), ended: hasEnded(event), editable: canBeEdited(event),
     joinable: canBeJoined(event), participantCount: joinedBy(event).size,
+    clubId: event.clubId ?? null, capacity: event.capacity ?? null, placesLeft: placesLeft(event),
+  }
+}
+
+/** COD-17: a new club event, organised (and named) by the club. */
+export function addClubEvent(
+  fields: ReturnType<typeof readEventBody>, club: { id: number; name: string }, capacity: number, email: string,
+) {
+  const event: MockEvent = {
+    id: nextId++, ...fields, organizerName: club.name, createdAt: new Date().toISOString(), clubId: club.id, capacity,
+  }
+  events.push(event)
+  return details(event, email)
+}
+
+/** COD-17: deleting a club deletes its events and their participations (ON DELETE CASCADE). */
+export function removeClubEvents(clubId: number) {
+  for (let i = events.length - 1; i >= 0; i--) {
+    if (events[i].clubId === clubId) {
+      participants.delete(events[i].id)
+      events.splice(i, 1)
+    }
   }
 }
 
@@ -160,8 +192,8 @@ function requireUniversityAdmin(token: string | null, action: 'create' | 'edit' 
   return user
 }
 
-/** Checks the body of a create or edit request, the same way for both. */
-function readEventBody(body: Record<string, unknown>) {
+/** Checks the body of a create or edit request, the same way for both (and for club events, COD-17). */
+export function readEventBody(body: Record<string, unknown>) {
   const errors: Record<string, string> = {}
   const text = (field: keyof typeof LIMITS, label: string) => {
     const value = String(body[field] ?? '').trim()
@@ -252,6 +284,7 @@ export const eventRoutes: Routes = {
     if (!canBeJoined(event)) {
       throw new ApiError(409, 'EVENT_JOIN_CLOSED', 'Joining closes 12 hours before the event starts, so this event can no longer be joined.')
     }
+    if (placesLeft(event) === 0) throw new ApiError(409, 'EVENT_FULL', 'This event is full. No places are left.')
     participants.set(event.id, joined.add(user.email))
     return details(event, user.email)
   },

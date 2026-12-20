@@ -40,4 +40,15 @@ export interface EventDetail extends CampusEvent {
   joinable: boolean
   /** COD-15: how many students have joined. */
   participantCount: number
+  /** COD-17: the club that organises it; null for an official campus event. */
+  clubId: number | null
+  /** COD-17: the maximum number of participants; null means no limit. */
+  capacity: number | null
+  /** COD-17: how many students can still join; null means no limit. */
+  placesLeft: number | null
+}
+
+/** COD-17: POST /api/clubs/:id/events body; a club event also has a participation quota. */
+export interface CreateClubEventRequest extends CreateEventRequest {
+  capacity: number
 }
