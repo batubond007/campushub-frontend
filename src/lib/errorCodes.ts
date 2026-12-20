@@ -32,3 +32,8 @@ export type ErrorCode =
   | 'CLUB_NAME_TAKEN' // 409, with fieldErrors.name: another club already has this name (ignoring case)
   // Joining events (COD-15)
   | 'ALREADY_JOINED' // 409: this student has already joined the event
+  // User and role management (COD-13 / US-05)
+  | 'CANNOT_CHANGE_OWN_ACCOUNT' // 409: nobody changes their own role or disables their own account
+  | 'DEVELOPER_ADMIN_ACCOUNT' // 409: Developer Admins come from the server configuration (COD-133)
+  | 'ACCOUNT_NOT_VERIFIED' // 409: the account has not verified its e-mail yet
+  | 'USER_MANAGES_CLUB' // 409: a Club Manager's role is changed on the club pages

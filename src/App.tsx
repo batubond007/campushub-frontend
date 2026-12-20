@@ -16,6 +16,7 @@ import NotFoundPage from '@/pages/NotFoundPage'
 import SignupPage from '@/pages/SignupPage'
 import StudyGroupDetailPage from '@/pages/StudyGroupDetailPage'
 import StudyGroupsPage from '@/pages/StudyGroupsPage'
+import UsersPage from '@/pages/UsersPage'
 import VerifyPage from '@/pages/VerifyPage'
 import { matchPath, usePath } from '@/lib/router'
 
@@ -38,6 +39,7 @@ const ROUTES: { path: string; render: (params: Record<string, string>) => React.
   { path: '/study-groups', render: () => <StudyGroupsPage /> }, // protected (COD-19)
   { path: '/study-groups/new', render: () => <NewStudyGroupPage /> }, // Students and Club Managers (COD-19)
   { path: '/study-groups/:id', render: ({ id }) => <StudyGroupDetailPage key={id} id={id} /> }, // protected (COD-19)
+  { path: '/users', render: () => <UsersPage /> }, // System Admin only (COD-13)
 ]
 
 function App() {

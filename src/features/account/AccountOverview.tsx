@@ -1,17 +1,9 @@
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
-import type { Role } from '@/features/auth/types'
+import { ROLE_LABELS } from '@/features/auth/roles'
 import MyClubs from '@/features/account/MyClubs'
 import { navigate } from '@/lib/router'
 import '@/features/account/account.css'
-
-const ROLE_LABELS: Record<Role, string> = {
-  STUDENT: 'Student',
-  CLUB_MANAGER: 'Club Manager',
-  UNIVERSITY_ADMIN: 'University Admin',
-  SYSTEM_ADMIN: 'System Admin',
-  DEVELOPER_ADMIN: 'Developer Admin',
-}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/)
