@@ -1,4 +1,4 @@
-// Shapes of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
+// Shapes of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08, COD-18 / US-10).
 
 export interface Club {
   id: number
@@ -32,6 +32,13 @@ export interface ChangeManagerRequest {
 export interface UpdateClubRequest {
   name: string
   description: string
+}
+
+/** COD-18: one club's page (GET /api/clubs/:id): the club plus its members. */
+export interface ClubDetail extends Club {
+  memberCount: number
+  /** True when the signed-in user has joined the club. */
+  member: boolean
 }
 
 /** COD-16: an announcement on a club's page; newest first. `updatedAt` is null until the Club Manager edits it. */

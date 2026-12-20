@@ -4,7 +4,7 @@ import { ApiError, type Routes } from './shared'
 // Mock of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
 // Every signed-in user can list clubs and open one; only a University Admin can create and delete one and change
 // its Club Manager. A club is edited by a University Admin or by its own Club Manager (COD-16), who also posts,
-// edits and deletes its announcements. A Club Manager must be a verified student; their role becomes CLUB_MANAGER, and goes
+// edits and deletes its announcements. COD-18: Students and Club Managers join and leave clubs. A Club Manager must be a verified student; their role becomes CLUB_MANAGER, and goes
 // back to STUDENT when the club gets another manager or is deleted.
 
 interface MockClub {
@@ -27,6 +27,25 @@ interface MockAnnouncement {
 
 let nextId = 1
 const clubs: MockClub[] = []
+/** COD-18: who has joined which club, as "clubId:userId" (one entry per member, like the unique key). */
+const memberships = new Set<string>()
+const membershipKey = (clubId: number, userId: number) => `${clubId}:${userId}`
+const memberCount = (clubId: number) => [...memberships].filter((key) => key.startsWith(`${clubId}:`)).length
+
+/** COD-18: what GET /api/clubs/:id and the membership endpoints answer. */
+const detail = (club: MockClub, userId: number) => ({
+  ...summary(club),
+  memberCount: memberCount(club.id),
+  member: memberships.has(membershipKey(club.id, userId)),
+})
+
+/** Students and Club Managers (and Developer Admins) join clubs; admins get 403, like on the backend. */
+function requireMemberRole(token: string | null) {
+  const user = userForToken(token)
+  if (!hasRole(user, 'STUDENT', 'CLUB_MANAGER')) throw forbidden()
+  return user
+}
+
 let nextAnnouncementId = 1
 const announcements: MockAnnouncement[] = []
 const ANNOUNCEMENT_LIMITS = { title: 120, body: 2000 } as const
@@ -171,9 +190,28 @@ export const clubRoutes: Routes = {
     return summary(club)
   },
 
+  // COD-18: with the member count and whether the signed-in user is a member.
   'GET /api/clubs/:id': (_body, token, params) => {
-    userForToken(token)
-    return summary(findClub(params.id))
+    const user = userForToken(token)
+    return detail(findClub(params.id), user.id)
+  },
+
+  // COD-18: join a club; joining twice gives 409 ALREADY_JOINED.
+  'POST /api/clubs/:id/membership': (_body, token, params) => {
+    const user = requireMemberRole(token)
+    const club = findClub(params.id)
+    const key = membershipKey(club.id, user.id)
+    if (memberships.has(key)) throw new ApiError(409, 'ALREADY_JOINED', 'You are already a member of this club.')
+    memberships.add(key)
+    return detail(club, user.id)
+  },
+
+  // COD-18: leave a club; leaving when not a member is not an error.
+  'DELETE /api/clubs/:id/membership': (_body, token, params) => {
+    const user = requireMemberRole(token)
+    const club = findClub(params.id)
+    memberships.delete(membershipKey(club.id, user.id))
+    return detail(club, user.id)
   },
 
   // A new Club Manager: the new student becomes CLUB_MANAGER, the previous one goes back to STUDENT.
@@ -228,7 +266,8 @@ export const clubRoutes: Routes = {
     const manager = allUsers().find((u) => u.id === club.managerId)
     if (manager) manager.role = 'STUDENT'
     clubs.splice(clubs.indexOf(club), 1)
-    // Its announcements go with it, like ON DELETE CASCADE in the database.
+    // Its announcements and memberships go with it, like ON DELETE CASCADE in the database.
+    for (const key of [...memberships]) if (key.startsWith(`${club.id}:`)) memberships.delete(key)
     for (let i = announcements.length - 1; i >= 0; i--) if (announcements[i].clubId === club.id) announcements.splice(i, 1)
     return undefined
   },

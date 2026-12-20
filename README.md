@@ -35,7 +35,7 @@ npm run dev:mock   # http://localhost:5173, /api/* answered by the mock in mock/
 ```
 The mock covers sign-up, e-mail verification (OTP), resending the code, log-in, token refresh, log-out, `GET /api/me`,
 listing events, event details, and creating, editing and deleting events (University Admin only), clubs
-(with club pages and their announcements),
+(with club pages, their announcements, and joining and leaving clubs),
 study groups (list, create, group page), and user and role management (System Admin only), with the same rules
 as the backend (6-digit code, valid 10 minutes, 5 attempts, 60 s before a new code). No e-mail is sent:
 the code is always **`123456`** and is also printed in the terminal. Data lives in memory and resets when
@@ -111,7 +111,8 @@ The table lists the other roles; `DEVELOPER_ADMIN` may call every endpoint.
 | `GET /api/clubs` | every signed-in user |
 | `POST /api/clubs` | `UNIVERSITY_ADMIN` (COD-119; the student in `managerEmail` becomes `CLUB_MANAGER`) |
 | `GET /api/clubs/manager-candidates?q=` | `UNIVERSITY_ADMIN` (verified students without a club, for Create club) |
-| `GET /api/clubs/{id}` | every signed-in user |
+| `GET /api/clubs/{id}` | every signed-in user (COD-18: also `memberCount` and `member`) |
+| `POST /api/clubs/{id}/membership`, `DELETE /api/clubs/{id}/membership` | `STUDENT`, `CLUB_MANAGER` (COD-18; join and leave a club; joining twice gives 409 `ALREADY_JOINED`) |
 | `PUT /api/clubs/{id}` | `UNIVERSITY_ADMIN`, or the club's own `CLUB_MANAGER` (COD-16; edit name/description) |
 | `DELETE /api/clubs/{id}` | `UNIVERSITY_ADMIN` (the manager goes back to `STUDENT`) |
 | `GET /api/clubs/{id}/announcements` | every signed-in user (COD-16; newest first, paged) |

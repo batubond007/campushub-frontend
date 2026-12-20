@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
 import { isUniversityAdmin } from '@/features/auth/roles'
 import ClubAnnouncements from '@/features/clubs/ClubAnnouncements'
+import MembershipPanel from '@/features/clubs/MembershipPanel'
 import { getClub, listMyClubs } from '@/features/clubs/api'
-import type { Club } from '@/features/clubs/types'
+import { canJoinClubs } from '@/features/clubs/membership'
+import type { ClubDetail } from '@/features/clubs/types'
 import { HttpError } from '@/lib/http'
 import { getQueryParam, Link } from '@/lib/router'
 import '@/features/events/events.css'
@@ -16,11 +18,12 @@ const formatDate = (iso: string) =>
 /**
  * COD-16 / US-08: one club's page, for every signed-in user: its details and its announcements. The club's own
  * Club Manager edits the club (AC-01) and posts, edits and deletes announcements (AC-02–04); a University Admin
- * can still edit every club (COD-119). The backend checks the same rules, so this only decides what is shown.
+ * can still edit every club (COD-119). COD-18 / US-10: Students and Club Managers join and leave the club here.
+ * The backend checks the same rules, so this only decides what is shown.
  */
 function ClubDetails({ id }: { id: string }) {
   const { user } = useAuth()
-  const [club, setClub] = useState<Club | null>(null)
+  const [club, setClub] = useState<ClubDetail | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   // Is the signed-in user this club's Club Manager? Read from "the clubs I manage" (GET /api/me/clubs).
   const [managesThisClub, setManagesThisClub] = useState(false)
@@ -110,6 +113,8 @@ function ClubDetails({ id }: { id: string }) {
 
       <div className="event-detail-grid">
         <div className="club-detail-main">
+          <MembershipPanel club={club} canJoin={canJoinClubs(user?.role)} onChange={setClub} />
+
           <section className="event-detail-card" aria-labelledby="about-title">
             <h2 id="about-title">About this club</h2>
             <div className="event-detail-description">
@@ -128,6 +133,10 @@ function ClubDetails({ id }: { id: string }) {
             <div>
               <dt>Club Manager</dt>
               <dd>{club.managerName}</dd>
+            </div>
+            <div>
+              <dt>Members</dt>
+              <dd>{club.memberCount}</dd>
             </div>
             <div>
               <dt>On CampusHub since</dt>
