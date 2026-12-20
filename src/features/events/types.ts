@@ -36,6 +36,8 @@ export interface EventDetail extends CampusEvent {
   ended: boolean
   /** COD-136: false from 24 hours before the start; the backend refuses edits after that. */
   editable: boolean
+  /** COD-15: false from 12 hours before the start; the backend refuses to let anyone join after that. */
+  joinable: boolean
   /** COD-15: how many students have joined. */
   participantCount: number
 }

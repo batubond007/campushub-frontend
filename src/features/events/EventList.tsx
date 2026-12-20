@@ -5,6 +5,7 @@ import { listEvents } from '@/features/events/api'
 import AttendingEvents from '@/features/events/AttendingEvents'
 import EventCard from '@/features/events/EventCard'
 import Pagination from '@/features/events/Pagination'
+import PastEvents from '@/features/events/PastEvents'
 import { canJoinEvents } from '@/features/events/participation'
 import type { CampusEvent, Page } from '@/features/events/types'
 import { HttpError } from '@/lib/http'
@@ -83,6 +84,7 @@ function EventList() {
           <p className="events-kicker" lang="en">Campus events</p>
           <h1 className="events-title">Upcoming events</h1>
           <p className="events-sub">Official campus events, soonest first.</p>
+          <p className="events-rule">Joining closes 12 hours before an event starts.</p>
         </div>
         {isUniversityAdmin(user?.role) && (
           <Link to="/events/new" className="button primary">+ Create event</Link>
@@ -124,6 +126,8 @@ function EventList() {
           />
         </>
       )}
+
+      <PastEvents />
     </div>
   )
 }

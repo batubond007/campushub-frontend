@@ -27,6 +27,7 @@ export type ErrorCode =
   // Campus events (COD-118, COD-14)
   | 'EVENT_ENDED' // 409: an event that has already ended cannot be edited, joined or left
   | 'EVENT_EDIT_CLOSED' // 409: editing closes 24 hours before the event starts (COD-136)
+  | 'EVENT_JOIN_CLOSED' // 409: joining closes 12 hours before the event starts (COD-15)
   // Clubs (COD-119)
   | 'CLUB_NAME_TAKEN' // 409, with fieldErrors.name: another club already has this name (ignoring case)
   // Joining events (COD-15)
