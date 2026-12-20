@@ -54,8 +54,8 @@ function clearRefreshCookie(ctx: RequestContext) {
   ctx.setCookie(`${REFRESH_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=0`)
 }
 
-/** Ends every session of a user: all refresh tokens and all access tokens. */
-function revokeAll(email: string) {
+/** Ends every session of a user: all refresh tokens and all access tokens (also when an account is disabled). */
+export function revokeAll(email: string) {
   for (const [key, t] of refreshTokens) if (t.email === email) refreshTokens.delete(key)
   for (const [key, t] of accessTokens) if (t.email === email) accessTokens.delete(key)
 }
