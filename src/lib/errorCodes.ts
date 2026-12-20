@@ -31,6 +31,7 @@ export type ErrorCode =
   // Clubs (COD-119)
   | 'CLUB_NAME_TAKEN' // 409, with fieldErrors.name: another club already has this name (ignoring case)
   // Joining events (COD-15)
+  | 'EVENT_FULL' // 409: a club event's participation quota is reached (COD-17)
   | 'ALREADY_JOINED' // 409: this student has already joined the event (COD-15) or the club (COD-18)
   // User and role management (COD-13 / US-05)
   | 'CANNOT_CHANGE_OWN_ACCOUNT' // 409: nobody changes their own role or disables their own account

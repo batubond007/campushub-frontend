@@ -8,7 +8,7 @@ import type {
   ManagerCandidate,
   UpdateClubRequest,
 } from '@/features/clubs/types'
-import type { Page } from '@/features/events/types'
+import type { CreateClubEventRequest, EventDetail, Page } from '@/features/events/types'
 import { http } from '@/lib/http'
 
 /** One page of clubs, A to Z. `page` counts from 0. */
@@ -95,4 +95,12 @@ export function updateAnnouncement(clubId: number, id: number, body: Announcemen
 /** COD-16: the club's own Club Manager deletes an announcement. Errors: 403, 404. */
 export function deleteAnnouncement(clubId: number, id: number) {
   return http<void>(`/api/clubs/${clubId}/announcements/${id}`, { method: 'DELETE' }, { auth: true })
+}
+
+/**
+ * COD-17: the club's own Club Manager creates a club event with a participation quota (403 for everyone else).
+ * The new event opens at /events/:id like every event. Errors: 404, VALIDATION_FAILED (also `capacity`).
+ */
+export function createClubEvent(clubId: number, body: CreateClubEventRequest) {
+  return http<EventDetail>(`/api/clubs/${clubId}/events`, { method: 'POST', body: JSON.stringify(body) }, { auth: true })
 }

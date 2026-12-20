@@ -650,3 +650,14 @@
 .event-card.is-ended .event-date {
   filter: grayscale(1);
 }
+
+/* COD-17: places left on a club event with a quota */
+.participation-places {
+  margin: 4px 0 0;
+  font-weight: 600;
+  color: var(--primary-dark);
+}
+
+.participation-places.is-full {
+  color: var(--error);
+}
