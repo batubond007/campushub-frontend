@@ -11,8 +11,11 @@ import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
 import NewClubPage from '@/pages/NewClubPage'
 import NewEventPage from '@/pages/NewEventPage'
+import NewStudyGroupPage from '@/pages/NewStudyGroupPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SignupPage from '@/pages/SignupPage'
+import StudyGroupDetailPage from '@/pages/StudyGroupDetailPage'
+import StudyGroupsPage from '@/pages/StudyGroupsPage'
 import VerifyPage from '@/pages/VerifyPage'
 import { matchPath, usePath } from '@/lib/router'
 
@@ -32,6 +35,9 @@ const ROUTES: { path: string; render: (params: Record<string, string>) => React.
   { path: '/clubs/new', render: () => <NewClubPage /> }, // University Admin only (COD-119)
   { path: '/clubs/:id/edit', render: ({ id }) => <EditClubPage key={id} id={id} /> }, // University Admin only
   { path: '/clubs/:id/manager', render: ({ id }) => <ChangeClubManagerPage key={id} id={id} /> }, // University Admin only
+  { path: '/study-groups', render: () => <StudyGroupsPage /> }, // protected (COD-19)
+  { path: '/study-groups/new', render: () => <NewStudyGroupPage /> }, // Students and Club Managers (COD-19)
+  { path: '/study-groups/:id', render: ({ id }) => <StudyGroupDetailPage key={id} id={id} /> }, // protected (COD-19)
 ]
 
 function App() {

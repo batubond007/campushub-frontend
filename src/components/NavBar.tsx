@@ -9,8 +9,8 @@ const SECTIONS = [
 ]
 
 // Top navigation bar, shared by every page.
-// Signed out: page sections, Log in / Sign up. Signed in: Events and Clubs (University Admins create events
-// and clubs from those pages) and the user's name, which opens My account (Log out is there, US-03).
+// Signed out: page sections, Log in / Sign up. Signed in: Events, Clubs and Study groups (University Admins create
+// events and clubs, students create study groups from those pages) and the user's name, which opens My account (Log out is there, US-03).
 function NavBar() {
   const { status, user } = useAuth()
 
@@ -25,6 +25,7 @@ function NavBar() {
             <>
               <Link to="/events" className="nav-link">Events</Link>
               <Link to="/clubs" className="nav-link">Clubs</Link>
+              <Link to="/study-groups" className="nav-link">Study groups</Link>
             </>
           ) : (
             SECTIONS.map((section) => (
