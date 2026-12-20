@@ -3,6 +3,7 @@ import type {
   AnnouncementRequest,
   ChangeManagerRequest,
   Club,
+  ClubDetail,
   CreateClubRequest,
   ManagerCandidate,
   UpdateClubRequest,
@@ -36,9 +37,19 @@ export function listMyClubs() {
   return http<Club[]>('/api/me/clubs', undefined, { auth: true })
 }
 
-/** One club. 404 when it does not exist. */
+/** One club, with its member count and whether the signed-in user is a member (COD-18). 404 when it does not exist. */
 export function getClub(id: string) {
-  return http<Club>(`/api/clubs/${encodeURIComponent(id)}`, undefined, { auth: true })
+  return http<ClubDetail>(`/api/clubs/${encodeURIComponent(id)}`, undefined, { auth: true })
+}
+
+/** COD-18: join a club (Students and Club Managers; 403 for admins). Errors: 404, 409 ALREADY_JOINED. */
+export function joinClub(id: number) {
+  return http<ClubDetail>(`/api/clubs/${id}/membership`, { method: 'POST' }, { auth: true })
+}
+
+/** COD-18: leave a club; leaving when not a member is not an error. Errors: 404. */
+export function leaveClub(id: number) {
+  return http<ClubDetail>(`/api/clubs/${id}/membership`, { method: 'DELETE' }, { auth: true })
 }
 
 /**
