@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { authRoutes } from './authMock'
 import { clubRoutes } from './clubsMock'
 import { eventRoutes } from './eventsMock'
+import { studyGroupRoutes } from './studyGroupsMock'
 import { ApiError, matchRoute, type Body, type Routes } from './shared'
 
 // Dev-only fake backend, so screens can be built and tested before the real backend is ready.
@@ -12,7 +13,7 @@ import { ApiError, matchRoute, type Body, type Routes } from './shared'
 //
 // Never part of `npm run build`. Data lives in memory and resets when the dev server restarts.
 
-const routes: Routes = { ...authRoutes, ...eventRoutes, ...clubRoutes }
+const routes: Routes = { ...authRoutes, ...eventRoutes, ...clubRoutes, ...studyGroupRoutes }
 
 function readBody(req: IncomingMessage): Promise<Body> {
   return new Promise((resolve) => {
@@ -54,7 +55,7 @@ export function mockApi(): Plugin {
     name: 'campushub-mock-api',
     apply: 'serve',
     configureServer(server) {
-      server.config.logger.info('\n  [mock] Mock API is on (auth + events + clubs). Every verification code is 123456.\n')
+      server.config.logger.info('\n  [mock] Mock API is on (auth + events + clubs + study groups). Every verification code is 123456.\n')
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0]
         const match = matchRoute(routes, req.method ?? 'GET', path)
