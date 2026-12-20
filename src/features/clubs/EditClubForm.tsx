@@ -1,6 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { FormField } from '@/components/FormField'
+import { useAuth } from '@/features/auth/AuthContext'
+import { isUniversityAdmin, ROLE_LABELS } from '@/features/auth/roles'
 import { getClub, updateClub } from '@/features/clubs/api'
 import type { Club } from '@/features/clubs/types'
 import { CLUB_LIMITS, validateClubDetails, type ClubFormErrors } from '@/features/clubs/validation'
@@ -12,10 +14,14 @@ import '@/features/clubs/clubs.css'
 type Details = { name: string; description: string }
 
 /**
- * COD-119: a University Admin edits a club's name and description. Save first asks "Are you sure?"
- * (the Club Manager is changed on its own page).
+ * COD-119: a University Admin edits a club's name and description; COD-16 (US-08 AC-01): so does the club's own
+ * Club Manager. Save first asks "Are you sure?" (the Club Manager is changed on its own page). A University Admin
+ * goes back to the club list afterwards, a Club Manager to the club's page.
  */
 function EditClubForm({ id }: { id: string }) {
+  const { user } = useAuth()
+  const admin = isUniversityAdmin(user?.role)
+  const backTo = admin ? '/clubs' : `/clubs/${id}`
   const [club, setClub] = useState<Club | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [values, setValues] = useState<Details>({ name: '', description: '' })
@@ -68,7 +74,7 @@ function EditClubForm({ id }: { id: string }) {
     setSaving(true)
     try {
       await updateClub(club.id, { name: values.name.trim(), description: values.description.trim() })
-      navigate(`/clubs?edited=${club.id}`)
+      navigate(admin ? `/clubs?edited=${club.id}` : `/clubs/${club.id}?edited=1`)
     } catch (e) {
       setConfirming(false)
       setSaving(false)
@@ -86,7 +92,7 @@ function EditClubForm({ id }: { id: string }) {
       <div className="event-form-page">
         <h1 className="events-title">Edit club</h1>
         <p className="form-alert" role="alert">{loadError}</p>
-        <p><Link to="/clubs">Back to clubs</Link></p>
+        <p><Link to={backTo}>Back</Link></p>
       </div>
     )
   }
@@ -94,7 +100,7 @@ function EditClubForm({ id }: { id: string }) {
 
   return (
     <div className="event-form-page">
-      <p className="events-kicker" lang="en">University Admin</p>
+      <p className="events-kicker" lang="en">{user ? ROLE_LABELS[user.role] : ''}</p>
       <h1 className="events-title">Edit club</h1>
       <p className="events-sub">{club.name} · Club Manager: {club.managerName}</p>
 
@@ -128,7 +134,7 @@ function EditClubForm({ id }: { id: string }) {
         </div>
 
         <div className="event-form-actions">
-          <Link to="/clubs" className="button">Cancel</Link>
+          <Link to={backTo} className="button">Cancel</Link>
           <button type="submit" className="button primary" disabled={unchanged}>Save changes</button>
         </div>
       </form>

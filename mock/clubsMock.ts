@@ -1,9 +1,10 @@
-import { allUsers, findUser, hasRole, userForToken } from './authMock'
+import { allUsers, findUser, hasRole, roleOf, userForToken } from './authMock'
 import { ApiError, type Routes } from './shared'
 
-// Mock of the backend's /api/clubs endpoints (COD-119 / US-23).
-// Every signed-in user can list clubs and open one; only a University Admin can create, edit and delete one and
-// change its Club Manager. A Club Manager must be a verified student; their role becomes CLUB_MANAGER, and goes
+// Mock of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
+// Every signed-in user can list clubs and open one; only a University Admin can create and delete one and change
+// its Club Manager. A club is edited by a University Admin or by its own Club Manager (COD-16), who also posts,
+// edits and deletes its announcements. A Club Manager must be a verified student; their role becomes CLUB_MANAGER, and goes
 // back to STUDENT when the club gets another manager or is deleted.
 
 interface MockClub {
@@ -15,8 +16,20 @@ interface MockClub {
   createdAt: string
 }
 
+interface MockAnnouncement {
+  id: number
+  clubId: number
+  title: string
+  body: string
+  createdAt: string
+  updatedAt: string | null
+}
+
 let nextId = 1
 const clubs: MockClub[] = []
+let nextAnnouncementId = 1
+const announcements: MockAnnouncement[] = []
+const ANNOUNCEMENT_LIMITS = { title: 120, body: 2000 } as const
 
 const LIMITS = { name: 100, description: 1000 } as const
 const DEFAULT_PAGE_SIZE = 20
@@ -29,6 +42,36 @@ function requireUniversityAdmin(token: string | null) {
   const user = userForToken(token)
   if (!hasRole(user, 'UNIVERSITY_ADMIN')) throw new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.')
   return user
+}
+
+const forbidden = () => new ApiError(403, 'FORBIDDEN', 'You do not have permission to do this.')
+
+/** COD-16: the club, if the signed-in user is its Club Manager (or a Developer Admin); 403 for everyone else. */
+function requireClubManager(token: string | null, clubId: string) {
+  const user = userForToken(token)
+  if (!hasRole(user, 'CLUB_MANAGER')) throw forbidden()
+  const club = findClub(clubId)
+  if (club.managerId !== user.id && roleOf(user) !== 'DEVELOPER_ADMIN') throw forbidden()
+  return club
+}
+
+function findAnnouncement(club: MockClub, id: string) {
+  const announcement = announcements.find((a) => a.id === Number(id) && a.clubId === club.id)
+  if (!announcement) throw new ApiError(404, 'NOT_FOUND', 'This announcement could not be found. It may have been removed.')
+  return announcement
+}
+
+/** Same rules as the backend's AnnouncementRequest. */
+function announcementFields(body: Record<string, unknown>) {
+  const title = String(body.title ?? '').trim()
+  const text = String(body.body ?? '').trim()
+  const errors: Record<string, string> = {}
+  if (!title) errors.title = 'Title is required.'
+  else if (title.length > ANNOUNCEMENT_LIMITS.title) errors.title = `Title can be at most ${ANNOUNCEMENT_LIMITS.title} characters.`
+  if (!text) errors.body = 'Text is required.'
+  else if (text.length > ANNOUNCEMENT_LIMITS.body) errors.body = `Text can be at most ${ANNOUNCEMENT_LIMITS.body} characters.`
+  if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', errors)
+  return { title, body: text }
 }
 
 const managerProblem = (message: string) =>
@@ -151,9 +194,12 @@ export const clubRoutes: Routes = {
   },
 
   // Edit the name and description (the Club Manager stays). Names stay unique, ignoring case.
+  // COD-16: a University Admin, or the club's own Club Manager.
   'PUT /api/clubs/:id': (body, token, params) => {
-    requireUniversityAdmin(token)
+    const user = userForToken(token)
+    if (!hasRole(user, 'UNIVERSITY_ADMIN', 'CLUB_MANAGER')) throw forbidden()
     const club = findClub(params.id)
+    if (!hasRole(user, 'UNIVERSITY_ADMIN') && club.managerId !== user.id) throw forbidden()
     const errors: Record<string, string> = {}
     const name = String(body.name ?? '').trim()
     const description = String(body.description ?? '').trim()
@@ -182,6 +228,57 @@ export const clubRoutes: Routes = {
     const manager = allUsers().find((u) => u.id === club.managerId)
     if (manager) manager.role = 'STUDENT'
     clubs.splice(clubs.indexOf(club), 1)
+    // Its announcements go with it, like ON DELETE CASCADE in the database.
+    for (let i = announcements.length - 1; i >= 0; i--) if (announcements[i].clubId === club.id) announcements.splice(i, 1)
+    return undefined
+  },
+
+  // COD-16: a club's announcements, newest first; ?page= from 0 and ?size= 1–50 (defaults 0 and 10).
+  'GET /api/clubs/:id/announcements': (_body, token, params, ctx) => {
+    userForToken(token)
+    const club = findClub(params.id)
+    const page = Number(ctx.query.get('page') ?? '0')
+    const size = Number(ctx.query.get('size') ?? '10')
+    const errors: Record<string, string> = {}
+    if (!Number.isInteger(page) || page < 0) errors.page = 'page must be a whole number, 0 or more.'
+    if (!Number.isInteger(size) || size < 1 || size > MAX_PAGE_SIZE) {
+      errors.size = `size must be a whole number from 1 to ${MAX_PAGE_SIZE}.`
+    }
+    if (Object.keys(errors).length) throw new ApiError(400, 'VALIDATION_FAILED', 'Invalid paging parameters.', errors)
+
+    const sorted = announcements
+      .filter((a) => a.clubId === club.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id - a.id)
+    return {
+      content: sorted.slice(page * size, page * size + size),
+      page,
+      size,
+      totalElements: sorted.length,
+      totalPages: Math.ceil(sorted.length / size),
+    }
+  },
+
+  'POST /api/clubs/:id/announcements': (body, token, params) => {
+    const club = requireClubManager(token, params.id)
+    const announcement: MockAnnouncement = {
+      id: nextAnnouncementId++, clubId: club.id, ...announcementFields(body), createdAt: new Date().toISOString(), updatedAt: null,
+    }
+    announcements.push(announcement)
+    return announcement
+  },
+
+  // Edited announcements keep their post date, so their place on the page.
+  'PUT /api/clubs/:id/announcements/:announcementId': (body, token, params) => {
+    const club = requireClubManager(token, params.id)
+    const announcement = findAnnouncement(club, params.announcementId)
+    Object.assign(announcement, announcementFields(body), { updatedAt: new Date().toISOString() })
+    return announcement
+  },
+
+  'DELETE /api/clubs/:id/announcements/:announcementId': (_body, token, params) => {
+    const club = requireClubManager(token, params.id)
+    const announcement = findAnnouncement(club, params.announcementId)
+    announcements.splice(announcements.indexOf(announcement), 1)
     return undefined
   },
 }

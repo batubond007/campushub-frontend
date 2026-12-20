@@ -1,4 +1,4 @@
-// Shapes of the backend's /api/clubs endpoints (COD-119 / US-23).
+// Shapes of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
 
 export interface Club {
   id: number
@@ -32,4 +32,21 @@ export interface ChangeManagerRequest {
 export interface UpdateClubRequest {
   name: string
   description: string
+}
+
+/** COD-16: an announcement on a club's page; newest first. `updatedAt` is null until the Club Manager edits it. */
+export interface Announcement {
+  id: number
+  clubId: number
+  title: string
+  /** Blank lines separate paragraphs. */
+  body: string
+  createdAt: string
+  updatedAt: string | null
+}
+
+/** POST /api/clubs/:id/announcements and PUT /api/clubs/:id/announcements/:announcementId body. */
+export interface AnnouncementRequest {
+  title: string
+  body: string
 }
