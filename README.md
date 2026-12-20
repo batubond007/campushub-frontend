@@ -150,6 +150,14 @@ Every non-2xx response is an RFC 9457 Problem Details body (Spring `ProblemDetai
 
 `http()` turns this into an `HttpError` with `status`, `code`, `fieldErrors` and `message` (= `detail`).
 
+## Tests
+```bash
+npm test           # runs the automated tests once (Vitest)
+```
+Test files sit next to the code they check (`*.test.ts`): `src/features/auth/validation.test.ts` (sign-up and
+log-in rules) and `src/features/events/validation.test.ts` (Create event form). The pull-request CI workflow runs
+them, and a failing test fails the check (COD-142, review finding 4).
+
 ## Build
 ```bash
 npm run build      # type-checks, then writes static files to dist/

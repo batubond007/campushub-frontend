@@ -28,3 +28,7 @@ jobs:
       # `build` type-checks (tsc --noEmit) and then produces the static site in dist/.
       - name: Type-check and build
         run: npm run build
+
+      # COD-142 (review finding 4): the automated tests (Vitest); a failing test fails this check.
+      - name: Test
+        run: npm test
