@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
+import { isUniversityAdmin } from '@/features/auth/roles'
 import { deleteEvent, getEvent } from '@/features/events/api'
+import ParticipationPanel from '@/features/events/ParticipationPanel'
+import { canJoinEvents } from '@/features/events/participation'
 import { dateBlock, formatDateRange, formatDuration, formatTimeRange } from '@/features/events/format'
 import type { EventDetail } from '@/features/events/types'
 import { HttpError } from '@/lib/http'
@@ -9,11 +12,11 @@ import '@/features/events/events.css'
 
 /**
  * US-06: everything a student needs to decide whether to attend one event.
- * A University Admin also gets Edit and Delete here.
+ * Students join it or cancel their participation here (COD-15); a University Admin also gets Edit and Delete.
  */
 function EventDetails({ id }: { id: string }) {
   const { user } = useAuth()
-  const isAdmin = user?.role === 'UNIVERSITY_ADMIN'
+  const isAdmin = isUniversityAdmin(user?.role)
   const [event, setEvent] = useState<EventDetail | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -93,7 +96,7 @@ function EventDetails({ id }: { id: string }) {
         </div>
         {isAdmin && (
           <div className="event-admin-actions">
-            {!event.ended && <Link to={`/events/${event.id}/edit`} className="button">Edit</Link>}
+            {event.editable && <Link to={`/events/${event.id}/edit`} className="button">Edit</Link>}
             <button
               type="button"
               className="button danger"
@@ -127,6 +130,8 @@ function EventDetails({ id }: { id: string }) {
       {event.ended && (
         <p className="form-info" role="status">This event has already ended.</p>
       )}
+
+      <ParticipationPanel event={event} canJoin={canJoinEvents(user?.role)} onChange={setEvent} />
 
       <div className="event-detail-grid">
         <section className="event-detail-card" aria-labelledby="about-title">

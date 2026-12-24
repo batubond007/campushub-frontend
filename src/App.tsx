@@ -1,14 +1,24 @@
 import NavBar from '@/components/NavBar'
 import { AuthProvider } from '@/features/auth/AuthContext'
 import AccountPage from '@/pages/AccountPage'
+import ChangeClubManagerPage from '@/pages/ChangeClubManagerPage'
+import ClubDetailPage from '@/pages/ClubDetailPage'
+import NewClubEventPage from '@/pages/NewClubEventPage'
+import ClubsPage from '@/pages/ClubsPage'
+import EditClubPage from '@/pages/EditClubPage'
 import EditEventPage from '@/pages/EditEventPage'
 import EventDetailPage from '@/pages/EventDetailPage'
 import EventsPage from '@/pages/EventsPage'
 import HomePage from '@/pages/HomePage'
 import LoginPage from '@/pages/LoginPage'
+import NewClubPage from '@/pages/NewClubPage'
 import NewEventPage from '@/pages/NewEventPage'
+import NewStudyGroupPage from '@/pages/NewStudyGroupPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SignupPage from '@/pages/SignupPage'
+import StudyGroupDetailPage from '@/pages/StudyGroupDetailPage'
+import StudyGroupsPage from '@/pages/StudyGroupsPage'
+import UsersPage from '@/pages/UsersPage'
 import VerifyPage from '@/pages/VerifyPage'
 import { matchPath, usePath } from '@/lib/router'
 
@@ -24,6 +34,16 @@ const ROUTES: { path: string; render: (params: Record<string, string>) => React.
   { path: '/events/new', render: () => <NewEventPage /> }, // University Admin only (COD-118)
   { path: '/events/:id', render: ({ id }) => <EventDetailPage key={id} id={id} /> }, // protected (US-06)
   { path: '/events/:id/edit', render: ({ id }) => <EditEventPage key={id} id={id} /> }, // University Admin only
+  { path: '/clubs', render: () => <ClubsPage /> }, // protected (COD-119)
+  { path: '/clubs/new', render: () => <NewClubPage /> }, // University Admin only (COD-119)
+  { path: '/clubs/:id', render: ({ id }) => <ClubDetailPage key={id} id={id} /> }, // protected (COD-16)
+  { path: '/clubs/:id/edit', render: ({ id }) => <EditClubPage key={id} id={id} /> }, // University Admin or the club's Club Manager
+  { path: '/clubs/:id/events/new', render: ({ id }) => <NewClubEventPage key={id} id={id} /> }, // the club's Club Manager (COD-17)
+  { path: '/clubs/:id/manager', render: ({ id }) => <ChangeClubManagerPage key={id} id={id} /> }, // University Admin only
+  { path: '/study-groups', render: () => <StudyGroupsPage /> }, // protected (COD-19)
+  { path: '/study-groups/new', render: () => <NewStudyGroupPage /> }, // Students and Club Managers (COD-19)
+  { path: '/study-groups/:id', render: ({ id }) => <StudyGroupDetailPage key={id} id={id} /> }, // protected (COD-19)
+  { path: '/users', render: () => <UsersPage /> }, // System Admin only (COD-13)
 ]
 
 function App() {

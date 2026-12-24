@@ -17,7 +17,7 @@ const RESEND_COOLDOWN_MS = 60_000
 const ALLOWED_DOMAINS = ['metu.edu.tr']
 
 type Status = 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED'
-export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN'
+export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN' | 'DEVELOPER_ADMIN'
 
 export interface MockUser {
   id: number
@@ -54,8 +54,8 @@ function clearRefreshCookie(ctx: RequestContext) {
   ctx.setCookie(`${REFRESH_COOKIE}=; HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=0`)
 }
 
-/** Ends every session of a user: all refresh tokens and all access tokens. */
-function revokeAll(email: string) {
+/** Ends every session of a user: all refresh tokens and all access tokens (also when an account is disabled). */
+export function revokeAll(email: string) {
   for (const [key, t] of refreshTokens) if (t.email === email) refreshTokens.delete(key)
   for (const [key, t] of accessTokens) if (t.email === email) accessTokens.delete(key)
 }
@@ -87,13 +87,35 @@ addUser('burak.celik@metu.edu.tr', 'Demo1234', 'Burak Çelik', 'PENDING_VERIFICA
   code: MOCK_OTP, expiresAt: Number.POSITIVE_INFINITY, attempts: 0, sentAt: 0,
 }
 addUser('zeynep.demir@metu.edu.tr', 'Demo1234', 'Zeynep Demir', 'ACTIVE', 'UNIVERSITY_ADMIN')
+// COD-119: a second student, for trying "Create a club" (the assigned student becomes its Club Manager).
+addUser('mert.aydin@metu.edu.tr', 'Demo1234', 'Mert Aydın', 'ACTIVE')
 
 const normalize = (email: unknown) => String(email ?? '').trim().toLowerCase()
+
+// COD-133: Developer Admins, like the backend's APP_DEVELOPER_ADMIN_EMAILS, e.g.
+// `APP_DEVELOPER_ADMIN_EMAILS=ayse.yilmaz@metu.edu.tr npm run dev:mock`. The role is never stored on the user.
+const DEVELOPER_ADMINS = new Set(
+  (process.env.APP_DEVELOPER_ADMIN_EMAILS ?? '').split(',').map(normalize).filter(Boolean),
+)
+
+/** The role the user acts with: DEVELOPER_ADMIN for a verified, listed address, otherwise the stored role. */
+export function roleOf(user: MockUser): Role {
+  return user.status === 'ACTIVE' && DEVELOPER_ADMINS.has(user.email) ? 'DEVELOPER_ADMIN' : user.role
+}
+
+/** True when the user has one of these roles; a Developer Admin has every role (same as the backend). */
+export function hasRole(user: MockUser, ...roles: Role[]) {
+  const role = roleOf(user)
+  return role === 'DEVELOPER_ADMIN' || roles.includes(role)
+}
 
 function isAllowedDomain(email: string) {
   const domain = email.split('@')[1] ?? ''
   return ALLOWED_DOMAINS.includes(domain)
 }
+
+// COD-137: the student-number address (e + six digits) of the same mailbox cannot sign up.
+const isStudentNumberAddress = (email: string) => /^e\d{6}@/.test(email)
 
 function sendCode(user: MockUser) {
   const now = Date.now()
@@ -117,8 +139,18 @@ function pendingUser(rawEmail: unknown) {
 function profile(user: MockUser) {
   return {
     id: user.id, email: user.email, fullName: user.fullName, department: null, bio: null, interests: [],
-    role: user.role, status: user.status, createdAt: user.createdAt,
+    role: roleOf(user), status: user.status, createdAt: user.createdAt,
   }
+}
+
+/** Every account (the clubs mock searches them for Club Manager candidates). */
+export function allUsers() {
+  return [...users.values()]
+}
+
+/** The account with this e-mail (any letter case, spaces ignored), if there is one. */
+export function findUser(email: unknown) {
+  return users.get(normalize(email))
 }
 
 /** The signed-in user for a Bearer access token, or 401. */
@@ -148,6 +180,10 @@ export const authRoutes: Routes = {
     if (!isAllowedDomain(email)) {
       const detail = `Please sign up with your university e-mail address (@${ALLOWED_DOMAINS.join(', @')}).`
       throw new ApiError(400, 'EMAIL_DOMAIN_NOT_ALLOWED', detail, { email: detail })
+    }
+    if (isStudentNumberAddress(email)) {
+      const detail = 'Please sign up with your name.surname@metu.edu.tr address instead of your student-number address.'
+      throw new ApiError(400, 'EMAIL_STUDENT_NUMBER_NOT_ALLOWED', detail, { email: detail })
     }
 
     let user = users.get(email)
