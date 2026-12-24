@@ -83,7 +83,8 @@ export const CAPACITY_LIMITS = { min: 1, max: 10_000 } as const
 export function validateCapacity(value: string): string | undefined {
   const text = value.trim()
   if (!text) return 'Please enter the maximum number of participants.'
-  if (!/^\d+$/.test(text)) return 'Please enter a whole number.'
+  // COD-151: a negative number is whole too; the minimum below gives the right reason.
+  if (!/^-?\d+$/.test(text)) return 'Please enter a whole number.'
   const n = Number(text)
   if (n < CAPACITY_LIMITS.min) return 'At least 1 participant must be able to join.'
   if (n > CAPACITY_LIMITS.max) return `The maximum is ${CAPACITY_LIMITS.max.toLocaleString('en-GB')} participants.`
