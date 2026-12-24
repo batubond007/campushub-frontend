@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { cancelParticipation, joinEvent } from '@/features/events/api'
-import { placesText } from '@/features/events/participation'
+import { placesText, rejoinText } from '@/features/events/participation'
 import type { EventDetail } from '@/features/events/types'
 import { HttpError } from '@/lib/http'
 
@@ -99,7 +99,7 @@ function ParticipationPanel({
       {confirmingCancel && (
         <div className="confirm-box" role="alertdialog" aria-labelledby="cancel-title" aria-describedby="cancel-text">
           <p id="cancel-title" className="confirm-title">Cancel your participation?</p>
-          <p id="cancel-text">“{event.title}” will be removed from your I’m Attending list. You can join again later.</p>
+          <p id="cancel-text">“{event.title}” will be removed from your I’m Attending list. {rejoinText(event)}</p>
           <div className="confirm-actions">
             <button type="button" className="button" onClick={() => setConfirmingCancel(false)} disabled={busy} autoFocus>
               Keep my place
