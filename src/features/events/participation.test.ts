@@ -14,8 +14,10 @@ describe('Maximum participants (COD-17)', () => {
   it('refuses an empty, broken or out-of-range value', () => {
     expect(validateCapacity('')).toBe('Please enter the maximum number of participants.')
     expect(validateCapacity('2.5')).toBe('Please enter a whole number.')
-    expect(validateCapacity('-3')).toBe('Please enter a whole number.')
+    expect(validateCapacity('-2.5')).toBe('Please enter a whole number.')
+    expect(validateCapacity('-')).toBe('Please enter a whole number.')
     expect(validateCapacity('0')).toBe('At least 1 participant must be able to join.')
+    expect(validateCapacity('-1')).toBe('At least 1 participant must be able to join.')
     expect(validateCapacity('10001')).toBe('The maximum is 10,000 participants.')
   })
 })
