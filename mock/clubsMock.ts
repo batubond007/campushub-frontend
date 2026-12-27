@@ -1,5 +1,5 @@
 import { allUsers, findUser, hasRole, roleOf, userForToken } from './authMock'
-import { addClubEvent, readEventBody, removeClubEvents } from './eventsMock'
+import { addClubEvent, readEventBody, removeClubEvents, setClubManagerLookup } from './eventsMock'
 import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/clubs endpoints (COD-119 / US-23, COD-16 / US-08).
@@ -28,6 +28,8 @@ interface MockAnnouncement {
 
 let nextId = 1
 const clubs: MockClub[] = []
+// COD-159: the events mock asks who manages a club before a Club Manager edits or deletes a club event.
+setClubManagerLookup((clubId) => clubs.find((club) => club.id === clubId)?.managerId)
 /** COD-18: who has joined which club, as "clubId:userId" (one entry per member, like the unique key). */
 const memberships = new Set<string>()
 const membershipKey = (clubId: number, userId: number) => `${clubId}:${userId}`
