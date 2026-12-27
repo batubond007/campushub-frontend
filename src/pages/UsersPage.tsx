@@ -6,7 +6,7 @@ import UserList from '@/features/users/UserList'
 function UsersPage() {
   return (
     <RequireAuth>
-      <RequireRole roles={['SYSTEM_ADMIN']} message="Only a System Admin can manage users and their roles.">
+      <RequireRole roles={['SYSTEM_ADMIN']} message="Only System Admins and Developer Admins can manage users and their roles.">
         <UserList />
       </RequireRole>
     </RequireAuth>
