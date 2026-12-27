@@ -8,11 +8,19 @@ export interface EventFormValues {
   startTime: string // hh:mm from <input type="time">
   endDate: string // may be a later day: events can run past midnight or over several days
   endTime: string
+  /** COD-160: optional; shown on the event page under the organizer's name. */
+  contactEmail?: string
 }
 
 export type EventFormErrors = Partial<Record<keyof EventFormValues, string>>
 
 export const LIMITS = { title: 120, description: 2000, location: 200 } as const
+
+/** COD-160: the longest contact e-mail the backend stores. */
+export const CONTACT_EMAIL_MAX = 254
+
+/** COD-160: something@domain.tld, without spaces (the backend uses the same rule). */
+const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
 
 /** Joins a date and a time typed in the student's own time zone into one Date. */
 export function toDate(date: string, time: string) {
@@ -56,6 +64,14 @@ export function validateEvent(values: EventFormValues): EventFormErrors {
       errors.startTime = 'The start time has already passed.'
     }
   }
+  // COD-160: the contact e-mail may stay empty.
+  const contactEmail = (values.contactEmail ?? '').trim()
+  if (contactEmail.length > CONTACT_EMAIL_MAX) {
+    errors.contactEmail = `The contact e-mail can be at most ${CONTACT_EMAIL_MAX} characters.`
+  } else if (contactEmail && !EMAIL.test(contactEmail)) {
+    errors.contactEmail = 'Please enter a valid e-mail address.'
+  }
+
   const complete = values.startDate && values.startTime && values.endDate && values.endTime
   if (complete && !errors.endDate) {
     if (toDate(values.endDate, values.endTime) <= toDate(values.startDate, values.startTime)) {

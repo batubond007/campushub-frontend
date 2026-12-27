@@ -18,6 +18,7 @@ function toFormValues(event: EventDetail): EventFormValues {
     startTime: start.time,
     endDate: end.date,
     endTime: end.time,
+    contactEmail: event.contactEmail ?? '',
   }
 }
 

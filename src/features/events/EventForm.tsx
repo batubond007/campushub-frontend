@@ -3,6 +3,7 @@ import { FormField } from '@/components/FormField'
 import type { CreateEventRequest } from '@/features/events/types'
 import {
   CAPACITY_LIMITS,
+  CONTACT_EMAIL_MAX,
   LIMITS,
   todayString,
   toDate,
@@ -16,7 +17,7 @@ import { Link } from '@/lib/router'
 import '@/features/events/events.css'
 
 export const EMPTY_EVENT: EventFormValues = {
-  title: '', description: '', location: '', startDate: '', startTime: '', endDate: '', endTime: '',
+  title: '', description: '', location: '', startDate: '', startTime: '', endDate: '', endTime: '', contactEmail: '',
 }
 
 interface EventFormProps {
@@ -89,6 +90,7 @@ function EventForm({
         location: values.location.trim(),
         startTime: toDate(values.startDate, values.startTime).toISOString(),
         endTime: toDate(values.endDate, values.endTime).toISOString(),
+        contactEmail: (values.contactEmail ?? '').trim(),
         ...(withCapacity ? { capacity: Number(capacity.trim()) } : {}),
       })
     } catch (e) {
@@ -184,6 +186,18 @@ function EventForm({
         value={values.location}
         onChange={update('location')}
         error={errors.location}
+      />
+
+      <FormField
+        id="contactEmail"
+        label="Contact e-mail (optional)"
+        type="email"
+        placeholder="e.g. robotics@metu.edu.tr"
+        maxLength={CONTACT_EMAIL_MAX}
+        value={values.contactEmail ?? ''}
+        onChange={update('contactEmail')}
+        error={errors.contactEmail}
+        hint="Shown on the event page under the organizer's name, so students know whom to ask."
       />
 
       {withCapacity && (

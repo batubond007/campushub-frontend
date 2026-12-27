@@ -41,6 +41,19 @@ describe('Create event form (COD-118)', () => {
     })
   })
 
+  it('checks the optional contact e-mail (COD-160)', () => {
+    expect(validateEvent({ ...event, contactEmail: '' })).toEqual({})
+    expect(validateEvent({ ...event, contactEmail: ' robotics@metu.edu.tr ' })).toEqual({})
+    expect(validateEvent({ ...event, contactEmail: 'robotics' }).contactEmail).toBe('Please enter a valid e-mail address.')
+    expect(validateEvent({ ...event, contactEmail: 'robotics@metu' }).contactEmail).toBe('Please enter a valid e-mail address.')
+    expect(validateEvent({ ...event, contactEmail: 'two words@metu.edu.tr' }).contactEmail).toBe(
+      'Please enter a valid e-mail address.',
+    )
+    expect(validateEvent({ ...event, contactEmail: `${'a'.repeat(250)}@metu.edu.tr` }).contactEmail).toBe(
+      'The contact e-mail can be at most 254 characters.',
+    )
+  })
+
   it('refuses a start in the past and an end before the start', () => {
     expect(validateEvent({ ...event, startDate: '2026-12-19' }).startDate).toBe('The start date cannot be in the past.')
     expect(validateEvent({ ...event, startDate: '2026-12-20', startTime: '11:00' }).startTime).toBe(
