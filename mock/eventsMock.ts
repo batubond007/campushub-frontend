@@ -20,6 +20,8 @@ interface MockEvent {
   /** COD-17: set on club events only. */
   clubId?: number
   capacity?: number
+  /** COD-160: optional, shown on the event page. */
+  contactEmail?: string
 }
 
 const HOUR = 3_600_000
@@ -130,7 +132,7 @@ const canBeJoined = (event: MockEvent) => Date.now() < Date.parse(event.startTim
 
 /** `email`: the signed-in user, so `attending` says whether they have joined the event. */
 function summary(event: MockEvent, email: string) {
-  const { clubId, capacity, ...fields } = event
+  const { clubId, capacity, contactEmail, ...fields } = event
   return { ...fields, official: clubId === undefined, attending: joinedBy(event).has(email) }
 }
 
@@ -143,6 +145,7 @@ export function details(event: MockEvent, email: string) {
     ...summary(event, email), ended: hasEnded(event), editable: canBeEdited(event),
     joinable: canBeJoined(event), participantCount: joinedBy(event).size,
     clubId: event.clubId ?? null, capacity: event.capacity ?? null, placesLeft: placesLeft(event),
+    contactEmail: event.contactEmail ?? null,
   }
 }
 
@@ -258,10 +261,19 @@ export function readEventBody(
   else if (earliestStart && start <= earliestStart.at) errors.startTime = earliestStart.message
   if (Number.isNaN(end)) errors.endTime = 'End time is required.'
   else if (!Number.isNaN(start) && end <= start) errors.endTime = 'End time must be after the start time.'
+  // COD-160: optional; left out or empty means none (and an edit removes it, like the backend).
+  const contactEmail = String(body.contactEmail ?? '').trim()
+  if (contactEmail.length > 254) errors.contactEmail = 'Contact e-mail can be at most 254 characters.'
+  else if (contactEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contactEmail)) {
+    errors.contactEmail = 'Please enter a valid e-mail address.'
+  }
   if (Object.keys(errors).length) {
     throw new ApiError(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', errors)
   }
-  return { title, description, location, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString() }
+  return {
+    title, description, location, startTime: new Date(start).toISOString(), endTime: new Date(end).toISOString(),
+    contactEmail: contactEmail || undefined,
+  }
 }
 const DEFAULT_PAGE_SIZE = 10
 const MAX_PAGE_SIZE = 50
