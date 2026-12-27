@@ -192,8 +192,14 @@ function requireUniversityAdmin(token: string | null, action: 'create' | 'edit' 
   return user
 }
 
-/** Checks the body of a create or edit request, the same way for both (and for club events, COD-17). */
-export function readEventBody(body: Record<string, unknown>) {
+/**
+ * Checks the body of a create or edit request, the same way for both (and for club events, COD-17). The start must
+ * come after `earliestStart.at`; an edit that keeps the start time passes null.
+ */
+export function readEventBody(
+  body: Record<string, unknown>,
+  earliestStart: { at: number; message: string } | null = { at: Date.now(), message: 'Start time must be in the future.' },
+) {
   const errors: Record<string, string> = {}
   const text = (field: keyof typeof LIMITS, label: string) => {
     const value = String(body[field] ?? '').trim()
@@ -208,7 +214,7 @@ export function readEventBody(body: Record<string, unknown>) {
   const start = Date.parse(String(body.startTime ?? ''))
   const end = Date.parse(String(body.endTime ?? ''))
   if (Number.isNaN(start)) errors.startTime = 'Start time is required.'
-  else if (start <= Date.now()) errors.startTime = 'Start time must be in the future.'
+  else if (earliestStart && start <= earliestStart.at) errors.startTime = earliestStart.message
   if (Number.isNaN(end)) errors.endTime = 'End time is required.'
   else if (!Number.isNaN(start) && end <= start) errors.endTime = 'End time must be after the start time.'
   if (Object.keys(errors).length) {
@@ -317,7 +323,11 @@ export const eventRoutes: Routes = {
     if (!canBeEdited(event)) {
       throw new ApiError(409, 'EVENT_EDIT_CLOSED', 'This event starts in less than 24 hours and can no longer be edited.')
     }
-    Object.assign(event, readEventBody(body))
+    // COD-153: a new start time must be at least 24 hours away (Sprint 2 review finding 2); an unchanged one already is.
+    const startChanged = Date.parse(String(body.startTime ?? '')) !== Date.parse(event.startTime)
+    Object.assign(event, readEventBody(body, startChanged
+      ? { at: Date.now() + EDIT_CUTOFF_MS, message: 'A new start time must be at least 24 hours away.' }
+      : null))
     return details(event, user.email)
   },
 
