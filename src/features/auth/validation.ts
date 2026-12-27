@@ -13,6 +13,15 @@ export function isUniversityEmail(email: string) {
   return ALLOWED_DOMAINS.includes(domain)
 }
 
+/**
+ * COD-137: e123456@metu.edu.tr ("e" and six digits) is a student-number address. The same mailbox also has a
+ * name.surname address, so only that one can sign up and each student has one account.
+ */
+export function isStudentNumberEmail(email: string) {
+  const [user = '', domain = ''] = email.trim().toLowerCase().split('@')
+  return ALLOWED_DOMAINS.includes(domain) && /^e\d{6}$/.test(user)
+}
+
 export function passwordChecks(password: string) {
   return [
     { label: 'At least 8 characters', ok: password.length >= 8 },
@@ -45,6 +54,9 @@ export function validateSignup(values: {
   if (!email) errors.email = 'Please enter your university e-mail address.'
   else if (!EMAIL_RE.test(email)) errors.email = 'Please enter a valid e-mail address.'
   else if (!isUniversityEmail(email)) errors.email = `Please use your university e-mail (@${ALLOWED_DOMAINS.join(', @')}).`
+  else if (isStudentNumberEmail(email)) {
+    errors.email = 'Please sign up with your name.surname@metu.edu.tr address instead of your student-number address.'
+  }
 
   if (!values.password) errors.password = 'Please choose a password.'
   else if (values.password.length > 72) errors.password = 'Password can be at most 72 characters.'

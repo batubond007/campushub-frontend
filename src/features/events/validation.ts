@@ -75,3 +75,17 @@ export function fromIso(iso: string) {
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   }
 }
+
+// COD-17: the participation quota of a club event (same limits as the backend).
+export const CAPACITY_LIMITS = { min: 1, max: 10_000 } as const
+
+/** The "Maximum participants" field: a whole number from 1 to 10000. Undefined when it is fine. */
+export function validateCapacity(value: string): string | undefined {
+  const text = value.trim()
+  if (!text) return 'Please enter the maximum number of participants.'
+  if (!/^\d+$/.test(text)) return 'Please enter a whole number.'
+  const n = Number(text)
+  if (n < CAPACITY_LIMITS.min) return 'At least 1 participant must be able to join.'
+  if (n > CAPACITY_LIMITS.max) return `The maximum is ${CAPACITY_LIMITS.max.toLocaleString('en-GB')} participants.`
+  return undefined
+}

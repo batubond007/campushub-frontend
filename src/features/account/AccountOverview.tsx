@@ -1,22 +1,16 @@
 import { useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
-import type { Role } from '@/features/auth/types'
+import { ROLE_LABELS } from '@/features/auth/roles'
+import MyClubs from '@/features/account/MyClubs'
 import { navigate } from '@/lib/router'
 import '@/features/account/account.css'
-
-const ROLE_LABELS: Record<Role, string> = {
-  STUDENT: 'Student',
-  CLUB_MANAGER: 'Club Manager',
-  UNIVERSITY_ADMIN: 'University Admin',
-  SYSTEM_ADMIN: 'System Admin',
-}
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/)
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toLocaleUpperCase('tr-TR')
 }
 
-/** The signed-in student's own page: who they are, and a way to log out (US-03). */
+/** The signed-in student's own page: who they are, the clubs they manage (COD-119), and a way to log out (US-03). */
 function AccountOverview() {
   const { user, logout } = useAuth()
   const [loggingOut, setLoggingOut] = useState(false)
@@ -72,6 +66,8 @@ function AccountOverview() {
           </button>
         </section>
       </div>
+
+      <MyClubs />
     </div>
   )
 }

@@ -11,6 +11,8 @@ export interface CampusEvent {
   /** Created by a University Admin. */
   official: boolean
   createdAt: string
+  /** COD-15: the signed-in user has joined this event. */
+  attending: boolean
 }
 
 export interface Page<T> {
@@ -32,4 +34,21 @@ export interface CreateEventRequest {
 /** GET /api/events/:id — everything on the detail page. */
 export interface EventDetail extends CampusEvent {
   ended: boolean
+  /** COD-136: false from 24 hours before the start; the backend refuses edits after that. */
+  editable: boolean
+  /** COD-15: false from 12 hours before the start; the backend refuses to let anyone join after that. */
+  joinable: boolean
+  /** COD-15: how many students have joined. */
+  participantCount: number
+  /** COD-17: the club that organises it; null for an official campus event. */
+  clubId: number | null
+  /** COD-17: the maximum number of participants; null means no limit. */
+  capacity: number | null
+  /** COD-17: how many students can still join; null means no limit. */
+  placesLeft: number | null
+}
+
+/** COD-17: POST /api/clubs/:id/events body; a club event also has a participation quota. */
+export interface CreateClubEventRequest extends CreateEventRequest {
+  capacity: number
 }

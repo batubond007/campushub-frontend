@@ -1,6 +1,8 @@
 // Shapes of the backend's /api/auth endpoints.
 
-export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN'
+// COD-133: DEVELOPER_ADMIN comes from the server's APP_DEVELOPER_ADMIN_EMAILS and can do everything every other
+// role can; use hasRole() from roles.ts instead of comparing roles directly.
+export type Role = 'STUDENT' | 'CLUB_MANAGER' | 'UNIVERSITY_ADMIN' | 'SYSTEM_ADMIN' | 'DEVELOPER_ADMIN'
 export type AccountStatus = 'PENDING_VERIFICATION' | 'ACTIVE' | 'DISABLED'
 
 export interface Profile {

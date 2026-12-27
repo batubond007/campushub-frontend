@@ -14,6 +14,29 @@ export function getEvent(id: string) {
   return http<EventDetail>(`/api/events/${encodeURIComponent(id)}`, undefined, { auth: true })
 }
 
+/** COD-15: the events that ended in the last 5 days, newest first ("Past events"). */
+export function listPastEvents() {
+  return http<CampusEvent[]>('/api/events/past', undefined, { auth: true })
+}
+
+/** COD-15 "I'm Attending": the events the signed-in user has joined that have not ended, soonest first. */
+export function listAttendingEvents() {
+  return http<CampusEvent[]>('/api/events/attending', undefined, { auth: true })
+}
+
+/**
+ * COD-15: join an event (Students and Club Managers). Answers the event with `attending: true`.
+ * 409 ALREADY_JOINED when already joined, 409 EVENT_ENDED once the event is over.
+ */
+export function joinEvent(id: number) {
+  return http<EventDetail>(`/api/events/${id}/participation`, { method: 'POST' }, { auth: true })
+}
+
+/** COD-15: cancel participation. Answers the event with `attending: false`. 409 EVENT_ENDED once it is over. */
+export function cancelParticipation(id: number) {
+  return http<EventDetail>(`/api/events/${id}/participation`, { method: 'DELETE' }, { auth: true })
+}
+
 /** University Admins only; the backend answers 403 for everyone else. */
 export function createEvent(body: CreateEventRequest) {
   return http<CampusEvent>('/api/events', { method: 'POST', body: JSON.stringify(body) }, { auth: true })
