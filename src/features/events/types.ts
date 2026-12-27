@@ -31,6 +31,11 @@ export interface CreateEventRequest {
   endTime: string
 }
 
+/** PUT /api/events/:id body. COD-159: `capacity` changes a club event's quota; left out, it stays the same. */
+export interface UpdateEventRequest extends CreateEventRequest {
+  capacity?: number
+}
+
 /** GET /api/events/:id — everything on the detail page. */
 export interface EventDetail extends CampusEvent {
   ended: boolean

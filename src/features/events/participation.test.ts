@@ -20,6 +20,16 @@ describe('Maximum participants (COD-17)', () => {
     expect(validateCapacity('-1')).toBe('At least 1 participant must be able to join.')
     expect(validateCapacity('10001')).toBe('The maximum is 10,000 participants.')
   })
+
+  it('is not lower than the students who have already joined when a club event is edited (COD-159)', () => {
+    expect(validateCapacity('3', 3)).toBeUndefined()
+    expect(validateCapacity('20', 3)).toBeUndefined()
+    expect(validateCapacity('2', 3)).toBe(
+      'The maximum number of participants cannot be lower than the number who have already joined (3).',
+    )
+    // The other checks still come first.
+    expect(validateCapacity('', 3)).toBe('Please enter the maximum number of participants.')
+  })
 })
 
 describe('Places left (COD-17)', () => {

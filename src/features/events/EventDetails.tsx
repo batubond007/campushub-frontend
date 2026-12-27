@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '@/features/auth/AuthContext'
-import { isUniversityAdmin } from '@/features/auth/roles'
+import { hasRole, isUniversityAdmin } from '@/features/auth/roles'
+import { listMyClubs } from '@/features/clubs/api'
 import { deleteEvent, getEvent } from '@/features/events/api'
 import ParticipationPanel from '@/features/events/ParticipationPanel'
 import { canJoinEvents } from '@/features/events/participation'
@@ -12,7 +13,8 @@ import '@/features/events/events.css'
 
 /**
  * US-06: everything a student needs to decide whether to attend one event.
- * Students join it or cancel their participation here (COD-15); a University Admin also gets Edit and Delete.
+ * Students join it or cancel their participation here (COD-15); a University Admin also gets Edit and Delete, and so
+ * does the Club Manager of the organising club (COD-159). The backend checks the same rules.
  */
 function EventDetails({ id }: { id: string }) {
   const { user } = useAuth()
@@ -41,6 +43,25 @@ function EventDetails({ id }: { id: string }) {
       setDeleting(false)
     }
   }
+
+  // COD-159: does the signed-in Club Manager manage the club that organises this event? Read from "the clubs I
+  // manage" (GET /api/me/clubs), like the club page does.
+  const clubId = event?.clubId ?? null
+  const [managesItsClub, setManagesItsClub] = useState(false)
+  useEffect(() => {
+    if (isAdmin || clubId === null || !hasRole(user?.role, 'CLUB_MANAGER')) {
+      setManagesItsClub(false)
+      return
+    }
+    let cancelled = false
+    listMyClubs()
+      .then((clubs) => !cancelled && setManagesItsClub(clubs.some((club) => club.id === clubId)))
+      .catch(() => !cancelled && setManagesItsClub(false))
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin, clubId, user?.role])
+  const canManage = isAdmin || managesItsClub
 
   useEffect(() => {
     let cancelled = false
@@ -94,7 +115,7 @@ function EventDetails({ id }: { id: string }) {
           <h1 className="event-detail-title">{event.title}</h1>
           <p className="event-detail-organizer">Organised by {event.organizerName}</p>
         </div>
-        {isAdmin && (
+        {canManage && (
           <div className="event-admin-actions">
             {event.editable && <Link to={`/events/${event.id}/edit`} className="button">Edit</Link>}
             <button
