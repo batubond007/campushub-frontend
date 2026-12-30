@@ -185,6 +185,12 @@ function EventDetails({ id }: { id: string }) {
               <dt>Organizer</dt>
               <dd>{event.organizerName}</dd>
             </div>
+            {event.contactEmail && (
+              <div>
+                <dt>Contact</dt>
+                <dd><a href={`mailto:${event.contactEmail}`}>{event.contactEmail}</a></dd>
+              </div>
+            )}
           </dl>
         </aside>
       </div>

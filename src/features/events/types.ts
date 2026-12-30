@@ -29,6 +29,8 @@ export interface CreateEventRequest {
   location: string
   startTime: string
   endTime: string
+  /** COD-160: optional; empty or left out means none (and when editing, removes it). */
+  contactEmail?: string
 }
 
 /** PUT /api/events/:id body. COD-159: `capacity` changes a club event's quota; left out, it stays the same. */
@@ -51,6 +53,8 @@ export interface EventDetail extends CampusEvent {
   capacity: number | null
   /** COD-17: how many students can still join; null means no limit. */
   placesLeft: number | null
+  /** COD-160: how to reach the organizer; null when none was given. */
+  contactEmail: string | null
 }
 
 /** COD-17: POST /api/clubs/:id/events body; a club event also has a participation quota. */
