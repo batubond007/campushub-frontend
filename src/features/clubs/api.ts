@@ -37,6 +37,11 @@ export function listMyClubs() {
   return http<Club[]>('/api/me/clubs', undefined, { auth: true })
 }
 
+/** COD-158 / US-27: the clubs the signed-in user has joined, A to Z ("My clubs"; empty when none). */
+export function listJoinedClubs() {
+  return http<Club[]>('/api/me/joined-clubs', undefined, { auth: true })
+}
+
 /** One club, with its member count and whether the signed-in user is a member (COD-18). 404 when it does not exist. */
 export function getClub(id: string) {
   return http<ClubDetail>(`/api/clubs/${encodeURIComponent(id)}`, undefined, { auth: true })

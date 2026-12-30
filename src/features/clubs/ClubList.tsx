@@ -3,6 +3,8 @@ import ConfirmDialog from '@/components/ConfirmDialog'
 import { useAuth } from '@/features/auth/AuthContext'
 import { isUniversityAdmin } from '@/features/auth/roles'
 import { deleteClub, listClubs } from '@/features/clubs/api'
+import { canJoinClubs } from '@/features/clubs/membership'
+import MyClubs from '@/features/clubs/MyClubs'
 import type { Club } from '@/features/clubs/types'
 import { HttpError } from '@/lib/http'
 import { Link } from '@/lib/router'
@@ -14,6 +16,7 @@ const PAGE_SIZE = 50
 
 /**
  * Every club, A to Z (COD-119, AC-04: a new club shows up here); each name opens the club's page (COD-16).
+ * COD-158: Students and Club Managers first see "My clubs", the clubs they have joined.
  * A University Admin also gets Create club, and on
  * each club Edit, Change Club Manager and Delete (Delete asks "Are you sure?" first).
  * /clubs?created=, ?edited= or ?updated=<id> is opened right after such a change: that club is highlighted once.
@@ -101,6 +104,13 @@ function ClubList() {
         </p>
       )}
       {error && <p className="form-alert" role="alert">{error}</p>}
+
+      {canJoinClubs(user?.role) && (
+        <>
+          <MyClubs />
+          <h2 className="club-section-title">All clubs</h2>
+        </>
+      )}
 
       {!clubs && !error && <p className="events-empty">Loading clubs…</p>}
       {clubs && clubs.length === 0 && (

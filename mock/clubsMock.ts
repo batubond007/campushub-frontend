@@ -158,6 +158,15 @@ export const clubRoutes: Routes = {
     return clubs.filter((club) => club.managerId === user.id).sort((a, b) => a.name.localeCompare(b.name, 'tr')).map(summary)
   },
 
+  // COD-158 / US-27: the clubs the signed-in user has joined, A to Z ("My clubs"; empty when none).
+  'GET /api/me/joined-clubs': (_body, token) => {
+    const user = userForToken(token)
+    return clubs
+      .filter((club) => memberships.has(membershipKey(club.id, user.id)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+      .map(summary)
+  },
+
   'POST /api/clubs': (body, token) => {
     requireUniversityAdmin(token)
 
