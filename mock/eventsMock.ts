@@ -3,6 +3,7 @@ import { ApiError, type Routes } from './shared'
 
 // Mock of the backend's /api/events endpoints (COD-118 create, COD-14 list + details, edit + delete).
 // Every signed-in user can list events and open one; only a University Admin can create, edit or delete one.
+// COD-159: a Club Manager may also edit and delete the events of their own club (and change their quota).
 // COD-15: Students and Club Managers join events and cancel their participation.
 // COD-17: a Club Manager also creates club events with a participation quota (POST /api/clubs/:id/events, in
 // clubsMock.ts); joining stops when they are full.
@@ -183,7 +184,47 @@ function findEvent(id: string) {
   return event
 }
 
-/** Only a University Admin may create, edit or delete campus events. */
+/**
+ * COD-159: who manages a club. clubsMock.ts sets this (it already imports this file, so this file cannot import it).
+ */
+let clubManagerOf: (clubId: number) => number | undefined = () => undefined
+export function setClubManagerLookup(lookup: (clubId: number) => number | undefined) {
+  clubManagerOf = lookup
+}
+
+/** COD-159: University Admins edit and delete every event, Club Managers only their own club's (checked next). */
+function requireEventManagerRole(token: string | null, action: 'edit' | 'delete') {
+  const user = userForToken(token)
+  if (!hasRole(user, 'UNIVERSITY_ADMIN', 'CLUB_MANAGER')) {
+    throw new ApiError(403, 'FORBIDDEN', `Only a University Admin or the club's Club Manager can ${action} events.`)
+  }
+  return user
+}
+
+/** COD-159 AC-04: a Club Manager gets 403 for an official event or another club's event. */
+function requireOwnClubEvent(user: ReturnType<typeof userForToken>, event: MockEvent, action: 'edit' | 'delete') {
+  if (hasRole(user, 'UNIVERSITY_ADMIN')) return
+  if (event.clubId === undefined || clubManagerOf(event.clubId) !== user.id) {
+    throw new ApiError(403, 'FORBIDDEN', `A Club Manager can only ${action} the events of their own club.`)
+  }
+}
+
+/** COD-159: a new quota for a club event (left out: unchanged), never below the students who have joined. */
+function readCapacity(body: Record<string, unknown>, event: MockEvent) {
+  if (event.clubId === undefined || body.capacity === undefined || body.capacity === null) return event.capacity
+  const capacity = Number(body.capacity)
+  const problem = (message: string) =>
+    new ApiError(400, 'VALIDATION_FAILED', 'Please check the highlighted fields.', { capacity: message })
+  if (!Number.isInteger(capacity) || capacity < 1) throw problem('Maximum number of participants must be at least 1.')
+  if (capacity > 10_000) throw problem('Maximum number of participants can be at most 10000.')
+  const joined = joinedBy(event).size
+  if (capacity < joined) {
+    throw problem(`The maximum number of participants cannot be lower than the number who have already joined (${joined}).`)
+  }
+  return capacity
+}
+
+/** Only a University Admin may create campus events. */
 function requireUniversityAdmin(token: string | null, action: 'create' | 'edit' | 'delete') {
   const user = userForToken(token)
   if (!hasRole(user, 'UNIVERSITY_ADMIN')) {
@@ -315,8 +356,9 @@ export const eventRoutes: Routes = {
 
   // Edit an event (all fields are sent again). The organizer stays the original one.
   'PUT /api/events/:id': (body, token, params) => {
-    const user = requireUniversityAdmin(token, 'edit')
+    const user = requireEventManagerRole(token, 'edit')
     const event = findEvent(params.id)
+    requireOwnClubEvent(user, event, 'edit')
     if (Date.parse(event.endTime) <= Date.now()) {
       throw new ApiError(409, 'EVENT_ENDED', 'This event has already ended and can no longer be edited.')
     }
@@ -325,15 +367,18 @@ export const eventRoutes: Routes = {
     }
     // COD-153: a new start time must be at least 24 hours away (Sprint 2 review finding 2); an unchanged one already is.
     const startChanged = Date.parse(String(body.startTime ?? '')) !== Date.parse(event.startTime)
-    Object.assign(event, readEventBody(body, startChanged
+    const fields = readEventBody(body, startChanged
       ? { at: Date.now() + EDIT_CUTOFF_MS, message: 'A new start time must be at least 24 hours away.' }
-      : null))
+      : null)
+    const capacity = readCapacity(body, event)
+    Object.assign(event, fields, capacity === undefined ? {} : { capacity })
     return details(event, user.email)
   },
 
   'DELETE /api/events/:id': (_body, token, params) => {
-    requireUniversityAdmin(token, 'delete')
+    const user = requireEventManagerRole(token, 'delete')
     const event = findEvent(params.id)
+    requireOwnClubEvent(user, event, 'delete')
     events.splice(events.indexOf(event), 1)
     participants.delete(event.id)
     return undefined

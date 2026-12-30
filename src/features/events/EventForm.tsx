@@ -33,15 +33,21 @@ interface EventFormProps {
   onSubmit: (body: CreateEventRequest & { capacity?: number }) => Promise<void>
   /** COD-17: also ask for the maximum number of participants (club events). */
   withCapacity?: boolean
+  /** COD-159: the current quota when a club event is edited. */
+  initialCapacity?: number | null
+  /** COD-159: the quota cannot be set below the students who have already joined. */
+  minCapacity?: number
 }
 
 /**
  * The event fields with their checks, shared by Create event (COD-118), Edit event (COD-14 fix) and Create club
  * event (COD-17, with `withCapacity`). The backend checks the role and every field again.
  */
-function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit, withCapacity = false }: EventFormProps) {
+function EventForm({
+  initial, submitLabel, submittingLabel, cancelTo, onSubmit, withCapacity = false, initialCapacity = null, minCapacity = 0,
+}: EventFormProps) {
   const [values, setValues] = useState(initial)
-  const [capacity, setCapacity] = useState('')
+  const [capacity, setCapacity] = useState(initialCapacity === null ? '' : String(initialCapacity))
   const [capacityError, setCapacityError] = useState<string | undefined>()
   const [errors, setErrors] = useState<EventFormErrors>({})
   const [formError, setFormError] = useState<string | null>(null)
@@ -68,7 +74,7 @@ function EventForm({ initial, submitLabel, submittingLabel, cancelTo, onSubmit, 
     setFormError(null)
     const found = validateEvent(values)
     setErrors(found)
-    const capacityProblem = withCapacity ? validateCapacity(capacity) : undefined
+    const capacityProblem = withCapacity ? validateCapacity(capacity, minCapacity) : undefined
     setCapacityError(capacityProblem)
     if (Object.keys(found).length > 0 || capacityProblem) {
       setFormError('Please fix the highlighted fields.')

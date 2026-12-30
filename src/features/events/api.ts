@@ -1,4 +1,4 @@
-import type { CampusEvent, CreateEventRequest, EventDetail, Page } from '@/features/events/types'
+import type { CampusEvent, CreateEventRequest, EventDetail, Page, UpdateEventRequest } from '@/features/events/types'
 import { http } from '@/lib/http'
 
 // All event calls are made as the signed-in user ({ auth: true }): http() adds the access token
@@ -42,12 +42,15 @@ export function createEvent(body: CreateEventRequest) {
   return http<CampusEvent>('/api/events', { method: 'POST', body: JSON.stringify(body) }, { auth: true })
 }
 
-/** University Admins only: replaces the event's fields. 409 EVENT_ENDED once the event is over. */
-export function updateEvent(id: number, body: CreateEventRequest) {
+/**
+ * University Admins, and COD-159: the Club Manager of the organising club. Replaces the event's fields (and a club
+ * event's quota when `capacity` is sent). 409 EVENT_ENDED once the event is over.
+ */
+export function updateEvent(id: number, body: UpdateEventRequest) {
   return http<EventDetail>(`/api/events/${id}`, { method: 'PUT', body: JSON.stringify(body) }, { auth: true })
 }
 
-/** University Admins only: removes the event for everyone. */
+/** University Admins, and COD-159: the Club Manager of the organising club. Removes the event for everyone. */
 export function deleteEvent(id: number) {
   return http<void>(`/api/events/${id}`, { method: 'DELETE' }, { auth: true })
 }

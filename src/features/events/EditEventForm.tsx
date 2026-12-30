@@ -21,7 +21,10 @@ function toFormValues(event: EventDetail): EventFormValues {
   }
 }
 
-/** A University Admin changes an existing event, starting from its current values. */
+/**
+ * A University Admin, or COD-159: the Club Manager of the organising club, changes an existing event, starting from
+ * its current values. A club event's quota can be changed too, but not below the students who have already joined.
+ */
 function EditEventForm({ id }: { id: string }) {
   const [event, setEvent] = useState<EventDetail | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
@@ -62,7 +65,7 @@ function EditEventForm({ id }: { id: string }) {
   return (
     <div className="event-form-page">
       <Link to={`/events/${event.id}`} className="back-link">← Back to event</Link>
-      <p className="events-kicker" lang="en">University Admin</p>
+      <p className="events-kicker" lang="en">{event.clubId === null ? 'University Admin' : 'Club event'}</p>
       <h1 className="events-title">Edit event</h1>
       <p className="events-sub">Changes are shown to every student right away.</p>
 
@@ -76,6 +79,9 @@ function EditEventForm({ id }: { id: string }) {
           submitLabel="Save changes"
           submittingLabel="Saving…"
           cancelTo={`/events/${event.id}`}
+          withCapacity={event.clubId !== null}
+          initialCapacity={event.capacity}
+          minCapacity={event.participantCount}
           onSubmit={async (body) => {
             await updateEvent(event.id, body)
             navigate(`/events/${event.id}?updated=1`)

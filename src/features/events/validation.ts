@@ -79,8 +79,11 @@ export function fromIso(iso: string) {
 // COD-17: the participation quota of a club event (same limits as the backend).
 export const CAPACITY_LIMITS = { min: 1, max: 10_000 } as const
 
-/** The "Maximum participants" field: a whole number from 1 to 10000. Undefined when it is fine. */
-export function validateCapacity(value: string): string | undefined {
+/**
+ * The "Maximum participants" field: a whole number from 1 to 10000. COD-159: when a club event is edited, also not
+ * below `joined`, the students who have already joined. Undefined when it is fine.
+ */
+export function validateCapacity(value: string, joined = 0): string | undefined {
   const text = value.trim()
   if (!text) return 'Please enter the maximum number of participants.'
   // COD-151: a negative number is whole too; the minimum below gives the right reason.
@@ -88,5 +91,8 @@ export function validateCapacity(value: string): string | undefined {
   const n = Number(text)
   if (n < CAPACITY_LIMITS.min) return 'At least 1 participant must be able to join.'
   if (n > CAPACITY_LIMITS.max) return `The maximum is ${CAPACITY_LIMITS.max.toLocaleString('en-GB')} participants.`
+  if (n < joined) {
+    return `The maximum number of participants cannot be lower than the number who have already joined (${joined}).`
+  }
   return undefined
 }
