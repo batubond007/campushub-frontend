@@ -108,6 +108,7 @@ The table lists the other roles; `DEVELOPER_ADMIN` may call every endpoint.
 |---|---|
 | `GET /api/events`, `GET /api/events/{id}` | every signed-in user |
 | `POST /api/events` | `UNIVERSITY_ADMIN` |
+| `PUT /api/events/{id}`, `DELETE /api/events/{id}` | `UNIVERSITY_ADMIN`, or for a club event the club's own `CLUB_MANAGER` (COD-159; editing closes 24 hours before the start) |
 | `GET /api/clubs` | every signed-in user |
 | `POST /api/clubs` | `UNIVERSITY_ADMIN` (COD-119; the student in `managerEmail` becomes `CLUB_MANAGER`) |
 | `GET /api/clubs/manager-candidates?q=` | `UNIVERSITY_ADMIN` (verified students without a club, for Create club) |
@@ -120,8 +121,12 @@ The table lists the other roles; `DEVELOPER_ADMIN` may call every endpoint.
 | `POST /api/clubs/{id}/announcements`, `PUT` / `DELETE /api/clubs/{id}/announcements/{announcementId}` | the club's own `CLUB_MANAGER` (COD-16) |
 | `PUT /api/clubs/{id}/manager` | `UNIVERSITY_ADMIN` (new Club Manager; the previous one goes back to `STUDENT`) |
 | `GET /api/me/clubs` | every signed-in user (the clubs they manage; shown on My account) |
+| `GET /api/me/joined-clubs` | every signed-in user (COD-158; the clubs they have joined, A to Z; shown on the Clubs page) |
 | `GET /api/study-groups`, `GET /api/study-groups/{id}` | every signed-in user (COD-19) |
 | `POST /api/study-groups` | `STUDENT`, `CLUB_MANAGER` (COD-19; the creator becomes the first member) |
+| `GET /api/listings?q=`, `GET /api/listings/{id}` | every signed-in user (COD-24; open listings newest first, `q` searches the title and description; a closed listing's page still opens) |
+| `POST /api/listings` | `STUDENT`, `CLUB_MANAGER` (COD-23; `type` `SECOND_HAND`, `LOST` or `FOUND`, `title` and `description` required) |
+| `POST /api/listings/{id}/close` | the listing's owner (COD-23; closing again changes nothing) |
 | `GET /api/users?q=` | `SYSTEM_ADMIN` (COD-13; accounts whose name or e-mail contains `q`, A to Z, paged) |
 | `PUT /api/users/{id}/role`, `PUT /api/users/{id}/status` | `SYSTEM_ADMIN` (COD-13; role `STUDENT`, `UNIVERSITY_ADMIN` or `SYSTEM_ADMIN`; status `DISABLED` or `ACTIVE` again. Not for their own account, a Developer Admin's or an unverified one; a Club Manager's role is changed on the club pages) |
 
