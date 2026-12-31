@@ -3,6 +3,7 @@ import type { Plugin } from 'vite'
 import { authRoutes } from './authMock'
 import { clubRoutes } from './clubsMock'
 import { eventRoutes } from './eventsMock'
+import { listingRoutes } from './listingsMock'
 import { studyGroupRoutes } from './studyGroupsMock'
 import { userRoutes } from './usersMock'
 import { ApiError, matchRoute, type Body, type Routes } from './shared'
@@ -14,7 +15,7 @@ import { ApiError, matchRoute, type Body, type Routes } from './shared'
 //
 // Never part of `npm run build`. Data lives in memory and resets when the dev server restarts.
 
-const routes: Routes = { ...authRoutes, ...eventRoutes, ...clubRoutes, ...studyGroupRoutes, ...userRoutes }
+const routes: Routes = { ...authRoutes, ...eventRoutes, ...clubRoutes, ...studyGroupRoutes, ...listingRoutes, ...userRoutes }
 
 function readBody(req: IncomingMessage): Promise<Body> {
   return new Promise((resolve) => {
@@ -56,7 +57,7 @@ export function mockApi(): Plugin {
     name: 'campushub-mock-api',
     apply: 'serve',
     configureServer(server) {
-      server.config.logger.info('\n  [mock] Mock API is on (auth + events + clubs + study groups + users). Every verification code is 123456.\n')
+      server.config.logger.info('\n  [mock] Mock API is on (auth + events + clubs + study groups + listings + users). Every verification code is 123456.\n')
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url ?? '').split('?')[0]
         const match = matchRoute(routes, req.method ?? 'GET', path)
