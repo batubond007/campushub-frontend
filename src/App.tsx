@@ -10,9 +10,12 @@ import EditEventPage from '@/pages/EditEventPage'
 import EventDetailPage from '@/pages/EventDetailPage'
 import EventsPage from '@/pages/EventsPage'
 import HomePage from '@/pages/HomePage'
+import ListingDetailPage from '@/pages/ListingDetailPage'
+import ListingsPage from '@/pages/ListingsPage'
 import LoginPage from '@/pages/LoginPage'
 import NewClubPage from '@/pages/NewClubPage'
 import NewEventPage from '@/pages/NewEventPage'
+import NewListingPage from '@/pages/NewListingPage'
 import NewStudyGroupPage from '@/pages/NewStudyGroupPage'
 import NotFoundPage from '@/pages/NotFoundPage'
 import SignupPage from '@/pages/SignupPage'
@@ -43,6 +46,9 @@ const ROUTES: { path: string; render: (params: Record<string, string>) => React.
   { path: '/study-groups', render: () => <StudyGroupsPage /> }, // protected (COD-19)
   { path: '/study-groups/new', render: () => <NewStudyGroupPage /> }, // Students and Club Managers (COD-19)
   { path: '/study-groups/:id', render: ({ id }) => <StudyGroupDetailPage key={id} id={id} /> }, // protected (COD-19)
+  { path: '/listings', render: () => <ListingsPage /> }, // protected (COD-24)
+  { path: '/listings/new', render: () => <NewListingPage /> }, // Students and Club Managers (COD-23)
+  { path: '/listings/:id', render: ({ id }) => <ListingDetailPage key={id} id={id} /> }, // protected (COD-23)
   { path: '/users', render: () => <UsersPage /> }, // System Admin only (COD-13)
 ]
 
