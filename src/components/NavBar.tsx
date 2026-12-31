@@ -10,9 +10,9 @@ const SECTIONS = [
 ]
 
 // Top navigation bar, shared by every page.
-// Signed out: page sections, Log in / Sign up. Signed in: Events, Clubs and Study groups (University Admins create
-// events and clubs, students create study groups from those pages), Users for System Admins (COD-13) and the user's
-// name, which opens My account (Log out is there, US-03).
+// Signed out: page sections, Log in / Sign up. Signed in: Events, Clubs, Study groups and Listings (University Admins
+// create events and clubs, students create study groups and listings from those pages), Users for System Admins
+// (COD-13) and the user's name, which opens My account (Log out is there, US-03).
 function NavBar() {
   const { status, user } = useAuth()
 
@@ -28,6 +28,7 @@ function NavBar() {
               <Link to="/events" className="nav-link">Events</Link>
               <Link to="/clubs" className="nav-link">Clubs</Link>
               <Link to="/study-groups" className="nav-link">Study groups</Link>
+              <Link to="/listings" className="nav-link">Listings</Link>
               {hasRole(user.role, 'SYSTEM_ADMIN') && <Link to="/users" className="nav-link">Users</Link>}
             </>
           ) : (
